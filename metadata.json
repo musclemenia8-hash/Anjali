@@ -1,0 +1,6 @@
+{
+  "name": "ANJALI JEWELS",
+  "description": "ANJALI JEWELS — Luxury Artificial & Imitation Indian Jewellery Boutique in Janakpuri, New Delhi. Curated Bridal Sets, Royal Kundan, Polki-Inspired, Temple Jewellery, Chokers, Bangles, and Earrings.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

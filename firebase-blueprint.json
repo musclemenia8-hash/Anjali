@@ -1,0 +1,281 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "A luxury artificial or imitation jewellery item in the ANJALI JEWELS catalogue.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "code": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "imageUrl": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "videoUrl": { "type": "string", "maxLength": 1000 },
+        "shortDescription": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "fullDescription": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "style": { "type": "string", "maxLength": 160 },
+        "occasions": { "type": "string", "maxLength": 240 },
+        "careNote": { "type": "string", "maxLength": 400 },
+        "sellingPrice": { "type": "number" },
+        "originalPrice": { "type": "number" },
+        "discountPercent": { "type": "number" },
+        "stockQuantity": { "type": "number" },
+        "availability": { "type": "string", "enum": ["in_stock", "low_stock", "out_of_stock"] },
+        "isFeatured": { "type": "boolean" },
+        "isNewArrival": { "type": "boolean" },
+        "isBestSeller": { "type": "boolean" },
+        "isVisible": { "type": "boolean" },
+        "priceApproved": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "code",
+        "name",
+        "category",
+        "imageUrl",
+        "shortDescription",
+        "fullDescription",
+        "sellingPrice",
+        "originalPrice",
+        "discountPercent",
+        "stockQuantity",
+        "availability",
+        "isFeatured",
+        "isNewArrival",
+        "isBestSeller",
+        "isVisible",
+        "priceApproved",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "A customer purchase order with shipping PII strictly isolated to the owner and admins.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "mobile": { "type": "string", "minLength": 10, "maxLength": 20 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "houseFlat": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "streetLocality": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "landmark": { "type": "string", "maxLength": 160 },
+        "city": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "state": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "pinCode": { "type": "string", "minLength": 6, "maxLength": 6, "pattern": "^[0-9]{6}$" },
+        "deliveryInstructions": { "type": "string", "maxLength": 400 },
+        "items": { "type": "array" },
+        "subtotal": { "type": "number" },
+        "shippingCharge": { "type": "number" },
+        "codCharge": { "type": "number" },
+        "discountCode": { "type": "string", "maxLength": 40 },
+        "discountAmount": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["online", "cod"] },
+        "paymentStatus": { "type": "string", "enum": ["pending", "paid", "cod_due", "refunded"] },
+        "orderStatus": { "type": "string", "enum": ["placed", "confirmed", "packed", "shipped", "delivered", "cancelled"] },
+        "cancellationRequested": { "type": "boolean" },
+        "cancellationReason": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "orderId",
+        "userId",
+        "customerName",
+        "mobile",
+        "email",
+        "houseFlat",
+        "streetLocality",
+        "city",
+        "state",
+        "pinCode",
+        "items",
+        "subtotal",
+        "shippingCharge",
+        "codCharge",
+        "discountAmount",
+        "totalAmount",
+        "paymentMethod",
+        "paymentStatus",
+        "orderStatus",
+        "cancellationRequested",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Authentic owner-moderated customer review.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "productId": { "type": "string", "maxLength": 128 },
+        "productName": { "type": "string", "maxLength": 160 },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "city": { "type": "string", "maxLength": 80 },
+        "rating": { "type": "number" },
+        "comment": { "type": "string", "minLength": 5, "maxLength": 1000 },
+        "verifiedPurchase": { "type": "boolean" },
+        "approved": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "userId",
+        "customerName",
+        "rating",
+        "comment",
+        "verifiedPurchase",
+        "approved",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StorefrontConfig": {
+      "title": "StorefrontConfig",
+      "description": "CMS configuration for announcement bar, hero slides, promo banners, discount codes, and boutique contact.",
+      "type": "object",
+      "properties": {
+        "announcementText": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "heroSlides": { "type": "array" },
+        "promoBanner1": { "type": "object" },
+        "promoBanner2": { "type": "object" },
+        "discountCodes": { "type": "array" },
+        "contact": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "announcementText",
+        "heroSlides",
+        "promoBanner1",
+        "promoBanner2",
+        "discountCodes",
+        "contact",
+        "updatedAt"
+      ]
+    },
+    "UserPrivateProfile": {
+      "title": "UserPrivateProfile",
+      "description": "Private customer preferences and synced Royal Wishlist isolated to owner.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "wishlistIds": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "wishlistIds", "updatedAt"]
+    },
+    "AdminRegistry": {
+      "title": "AdminRegistry",
+      "description": "Trusted administrator lookup documents managed strictly by authorized admins.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "grantedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "grantedAt"]
+    },
+    "ProductVideo": {
+      "title": "ProductVideo",
+      "description": "Managed product showcase video with AI match confidence, owner approval state, framing metadata, and homepage hero selection.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "originalFilename": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "videoUrl": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "croppedVideoUrl": { "type": "string", "maxLength": 1000 },
+        "posterUrl": { "type": "string", "maxLength": 1000 },
+        "fileHash": { "type": "string", "minLength": 4, "maxLength": 128 },
+        "format": { "type": "string", "maxLength": 40 },
+        "width": { "type": "number" },
+        "height": { "type": "number" },
+        "aspectRatio": { "type": "string", "maxLength": 20 },
+        "displayAspectRatio": { "type": "string", "enum": ["1:1", "4:5", "3:4", "9:16", "16:9"] },
+        "duration": { "type": "number" },
+        "productId": { "type": ["string", "null"] },
+        "aiSuggestedProductId": { "type": ["string", "null"] },
+        "aiConfidence": { "type": "number" },
+        "aiDetectedFeatures": { "type": "string", "maxLength": 1000 },
+        "aiCandidates": { "type": "array" },
+        "aiRecommendedAspectRatio": { "type": "string", "enum": ["1:1", "4:5", "3:4", "9:16", "16:9"] },
+        "aiMovementSummary": { "type": "string", "maxLength": 500 },
+        "aiProtectedDetails": { "type": "string", "maxLength": 500 },
+        "aiCompositionNotes": { "type": "string", "maxLength": 500 },
+        "autoCropFeasible": { "type": "boolean" },
+        "approvalStatus": { "type": "string", "enum": ["approved", "pending_match", "rejected", "duplicate_flagged"] },
+        "bottomCropPercent": { "type": "number" },
+        "subjectFocusX": { "type": "number" },
+        "subjectFocusY": { "type": "number" },
+        "cropZoom": { "type": "number" },
+        "studioSlot": { "type": ["number", "null"] },
+        "ownerAuthorizedCrop": { "type": "boolean" },
+        "hasEmbeddedAttribution": { "type": "boolean" },
+        "isHeroSelected": { "type": "boolean" },
+        "heroOrder": { "type": "number" },
+        "displayOrder": { "type": "number" },
+        "uploadedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "originalFilename",
+        "videoUrl",
+        "posterUrl",
+        "fileHash",
+        "format",
+        "width",
+        "height",
+        "aspectRatio",
+        "duration",
+        "approvalStatus",
+        "bottomCropPercent",
+        "subjectFocusY",
+        "ownerAuthorizedCrop",
+        "hasEmbeddedAttribution",
+        "isHeroSelected",
+        "heroOrder",
+        "displayOrder",
+        "uploadedAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Publicly readable storefront catalogue; writable strictly by verified admins."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders containing PII; strictly isolated to owner and verified admins."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/Review" },
+      "description": "Customer reviews; publicly readable only when approved == true, moderated by admins."
+    },
+    "/storefront/{docId}": {
+      "schema": { "$ref": "#/entities/StorefrontConfig" },
+      "description": "Public storefront CMS configuration document ('config'); writable only by verified admins."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateProfile" },
+      "description": "Private user wishlist/profile isolated strictly to userId == request.auth.uid."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRegistry" },
+      "description": "Trusted RBAC registry of administrator UIDs."
+    },
+    "/productVideos/{videoId}": {
+      "schema": { "$ref": "#/entities/ProductVideo" },
+      "description": "Product and hero videos; publicly readable strictly when approvalStatus == 'approved', managed exclusively by verified admins."
+    }
+  }
+}
