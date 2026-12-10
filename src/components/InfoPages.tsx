@@ -36,7 +36,7 @@ export const InfoPages: React.FC<InfoPagesProps> = ({ page }) => {
         },
         {
           heading: 'Janakpuri, New Delhi Atelier',
-          body: 'Operating from Janakpuri, New Delhi, we serve brides, wedding guests, and jewellery connoisseurs across India with complimentary insured shipping and personal WhatsApp styling assistance.',
+          body: 'Operating from Janakpuri, New Delhi, we serve brides, wedding guests, and jewellery connoisseurs across India with insured pan-India shipping (fixed ₹100 per order) and personal WhatsApp styling assistance.',
         },
       ],
     },
@@ -100,7 +100,7 @@ export const InfoPages: React.FC<InfoPagesProps> = ({ page }) => {
         },
         {
           heading: 'Personal Confirmation',
-          body: 'Our boutique team confirms availability, answers styling questions, shares payment options (Online UPI/Bank or Cash on Delivery with ₹100 COD fee), and coordinates insured pan-India delivery.',
+          body: 'Our boutique team confirms availability, answers styling questions, shares transparent payment options (Full Online Payment or Cash on Delivery with ₹100 online advance counted toward your order total), and coordinates insured pan-India delivery.',
         },
       ],
     },
@@ -109,12 +109,12 @@ export const InfoPages: React.FC<InfoPagesProps> = ({ page }) => {
       title: 'Shipping Information',
       sections: [
         {
-          heading: 'Complimentary Insured Shipping',
-          body: 'ANJALI JEWELS offers complimentary insured shipping across India on boutique orders, securely packed in protective presentation boxes.',
+          heading: 'Fixed ₹100 Insured Shipping Per Order',
+          body: 'ANJALI JEWELS charges a transparent flat ₹100 shipping fee once per order across India, securely packed in protective presentation boxes. Order quantity is limited to a maximum of 1 piece per product.',
         },
         {
-          heading: 'Transparent Payment & COD Charges',
-          body: 'Online Payment carries zero COD handling fee. Customers choosing Cash on Delivery (COD) are charged a flat ₹100 COD handling fee, displayed transparently as a separate line item prior to order confirmation.',
+          heading: 'Online Payment & COD ₹100 Advance Policy',
+          body: 'For Full Online Payment, you pay Product Subtotal + ₹100 Shipping securely online with ₹0 COD balance due. For Cash on Delivery (COD), a ₹100 advance is collected online to confirm dispatch and is counted directly toward your total order value—there is no extra COD fee. The remaining balance (Total Order Value − ₹100) is payable at delivery.',
         },
         {
           heading: 'Dispatch & Tracking',
@@ -136,7 +136,7 @@ export const InfoPages: React.FC<InfoPagesProps> = ({ page }) => {
         },
         {
           heading: 'Is Cash on Delivery (COD) available?',
-          body: 'Yes, Cash on Delivery is available with a transparent ₹100 COD handling charge shown separately at checkout. Online Payment carries no COD fee.',
+          body: 'Yes, Cash on Delivery is available across India. A ₹100 advance is paid online at checkout and deducted from your total order value (Product Subtotal + ₹100 fixed shipping)—there is no extra COD surcharge, and you pay only the remaining balance at delivery.',
         },
       ],
     },
@@ -162,7 +162,7 @@ export const InfoPages: React.FC<InfoPagesProps> = ({ page }) => {
         },
         {
           heading: 'Pricing & Orders',
-          body: 'Selling prices, applicable privilege discount codes, and any ₹100 Cash on Delivery fee are shown clearly before checkout confirmation. Orders are confirmed once recorded in our boutique system.',
+          body: 'Selling prices, applicable privilege discount codes, fixed ₹100 shipping charges per order, and Online or COD ₹100 advance breakdowns are shown clearly before checkout confirmation. Each product is limited to a maximum order quantity of 1 piece per order, and orders confirm strictly after server payment verification.',
         },
       ],
     },

@@ -1,6 +1,19 @@
 import type { Product } from '../types';
 
-export const BRAND_LOGO_URL = '/assets/aistudio/1796489607335_f11c9034.jpg';
+export const BRAND_LOGO_URL = '/uploads/images/webp/1796489607335_f11c9034.webp';
+
+/**
+ * Maps legacy /assets/aistudio/179648955*.jpg and logo paths to their
+ * pre-compressed WebP equivalents while preserving original files as fallback.
+ */
+export function toOptimizedImageUrl(url: string): string {
+  if (!url) return url;
+  const match = url.match(/^\/assets\/aistudio\/((?:179648955\d+|1796489607335)_[a-f0-9]+)\.jpg$/i);
+  if (match) {
+    return `/uploads/images/webp/${match[1]}.webp`;
+  }
+  return url;
+}
 
 export const STANDARD_CARE_NOTE =
   'Curated luxury artificial & imitation jewellery. Store individually in a dry velvet box or airtight pouch away from moisture, perfumes, and direct cosmetics. Wipe gently with a soft dry cloth after wear.';
@@ -19,16 +32,16 @@ export const CATEGORY_ORDER: string[] = [
 ];
 
 export const CATEGORY_COVER_IMAGES: Record<string, string> = {
-  'Bridal Jewellery Sets': '/assets/aistudio/1796489557264_c8f89dae.jpg',
-  'Royal Kundan Jewellery': '/assets/aistudio/1796489557247_3b04f001.jpg',
-  'Polki-Inspired Jewellery': '/assets/aistudio/1796489557194_4b5b9af2.jpg',
-  'Temple Jewellery': '/assets/aistudio/1796489557159_b8fa8724.jpg',
-  'Heavy Bridal Necklaces': '/assets/aistudio/1796489557428_de8574d5.jpg',
-  'Choker Sets': '/assets/aistudio/1796489557529_090219a7.jpg',
-  'Traditional Jewellery Sets': '/assets/aistudio/1796489557477_b7dc6ef5.jpg',
-  'Statement Jewellery': '/assets/aistudio/1796489557176_9f5092d9.jpg',
-  Bangles: '/assets/aistudio/1796489557612_ae4fbf6d.jpg',
-  Earrings: '/assets/aistudio/1796489556993_1871b26a.jpg',
+  'Bridal Jewellery Sets': '/uploads/images/webp/1796489557264_c8f89dae.webp',
+  'Royal Kundan Jewellery': '/uploads/images/webp/1796489557247_3b04f001.webp',
+  'Polki-Inspired Jewellery': '/uploads/images/webp/1796489557194_4b5b9af2.webp',
+  'Temple Jewellery': '/uploads/images/webp/1796489557159_b8fa8724.webp',
+  'Heavy Bridal Necklaces': '/uploads/images/webp/1796489557428_de8574d5.webp',
+  'Choker Sets': '/uploads/images/webp/1796489557529_090219a7.webp',
+  'Traditional Jewellery Sets': '/uploads/images/webp/1796489557477_b7dc6ef5.webp',
+  'Statement Jewellery': '/uploads/images/webp/1796489557176_9f5092d9.webp',
+  Bangles: '/uploads/images/webp/1796489557612_ae4fbf6d.webp',
+  Earrings: '/uploads/images/webp/1796489556993_1871b26a.webp',
 };
 
 export const INITIAL_PRODUCTS: Product[] = [
@@ -37,7 +50,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     code: 'AJ-001',
     name: 'Mayurangi Jhumkas',
     category: 'Earrings',
-    imageUrl: '/assets/aistudio/1796489556993_1871b26a.jpg',
+    imageUrl: '/uploads/images/webp/1796489556993_1871b26a.webp',
     shortDescription:
       'Regal turquoise-accented bell jhumkas finished with delicate pearl-style drops for festive and wedding evenings.',
     fullDescription:
@@ -45,7 +58,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     style: 'Traditional Bell Jhumka',
     occasions: 'Sangeet, Mehendi, Festive Gatherings',
     careNote: STANDARD_CARE_NOTE,
-    sellingPrice: 5100,
+    sellingPrice: 2800,
     originalPrice: 0,
     discountPercent: 0,
     stockQuantity: 6,
@@ -54,14 +67,14 @@ export const INITIAL_PRODUCTS: Product[] = [
     isNewArrival: true,
     isBestSeller: true,
     isVisible: true,
-    priceApproved: false,
+    priceApproved: true,
   },
   {
     id: 'aj-002-rajashree-jhumkas',
     code: 'AJ-002',
     name: 'Rajashree Jhumkas',
     category: 'Earrings',
-    imageUrl: '/assets/aistudio/1796489557014_00552043.jpg',
+    imageUrl: '/uploads/images/webp/1796489557014_00552043.webp',
     shortDescription:
       'Grand tiered ceremonial jhumkas accented with deep green and ruby-toned stones and pearl-style fringes.',
     fullDescription:
@@ -69,7 +82,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     style: 'Tiered Ceremonial Jhumka',
     occasions: 'Weddings, Bridal Events, Festive Evenings',
     careNote: STANDARD_CARE_NOTE,
-    sellingPrice: 5200,
+    sellingPrice: 3500,
     originalPrice: 0,
     discountPercent: 0,
     stockQuantity: 5,
@@ -78,14 +91,14 @@ export const INITIAL_PRODUCTS: Product[] = [
     isNewArrival: true,
     isBestSeller: false,
     isVisible: true,
-    priceApproved: false,
+    priceApproved: true,
   },
   {
     id: 'aj-003-crimson-affair',
     code: 'AJ-003',
     name: 'Crimson Affair',
     category: 'Statement Jewellery',
-    imageUrl: '/assets/aistudio/1796489557037_7adee0bb.jpg',
+    imageUrl: '/uploads/images/webp/1796489557037_7adee0bb.webp',
     shortDescription:
       'Architectural crystal-look collar necklace with a vivid crimson centrepiece and coordinated drop earrings.',
     fullDescription:
@@ -93,7 +106,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     style: 'Modern Evening Statement Collar',
     occasions: 'Cocktail Receptions, Evening Galas, Engagements',
     careNote: STANDARD_CARE_NOTE,
-    sellingPrice: 5400,
+    sellingPrice: 3100,
     originalPrice: 0,
     discountPercent: 0,
     stockQuantity: 4,
@@ -102,14 +115,14 @@ export const INITIAL_PRODUCTS: Product[] = [
     isNewArrival: true,
     isBestSeller: false,
     isVisible: true,
-    priceApproved: false,
+    priceApproved: true,
   },
   {
     id: 'aj-004-chandrakala-jhumkas',
     code: 'AJ-004',
     name: 'Chandrakala Jhumkas',
     category: 'Earrings',
-    imageUrl: '/assets/aistudio/1796489557060_f78af573.jpg',
+    imageUrl: '/uploads/images/webp/1796489557060_f78af573.webp',
     shortDescription:
       'Bridal jhumka and maang tikka ensemble framed with sweeping pearl-style saharas for timeless grace.',
     fullDescription:
@@ -117,7 +130,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     style: 'Jhumka & Maang Tikka Set',
     occasions: 'Haldi, Mehendi, Bridal Trousseau',
     careNote: STANDARD_CARE_NOTE,
-    sellingPrice: 5250,
+    sellingPrice: 5000,
     originalPrice: 0,
     discountPercent: 0,
     stockQuantity: 5,
@@ -126,14 +139,14 @@ export const INITIAL_PRODUCTS: Product[] = [
     isNewArrival: true,
     isBestSeller: true,
     isVisible: true,
-    priceApproved: false,
+    priceApproved: true,
   },
   {
     id: 'aj-005-zar-e-sabz-jhumkas',
     code: 'AJ-005',
     name: 'Zar-e-Sabz Jhumkas',
     category: 'Earrings',
-    imageUrl: '/assets/aistudio/1796489557084_4de5c8f8.jpg',
+    imageUrl: '/uploads/images/webp/1796489557084_4de5c8f8.webp',
     shortDescription:
       'Ornate antique-finish jhumkas featuring mint-green geometric studs and filigree bell domes.',
     fullDescription:
@@ -141,7 +154,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     style: 'Filigree Statement Jhumka',
     occasions: 'Festive Celebrations, Wedding Functions',
     careNote: STANDARD_CARE_NOTE,
-    sellingPrice: 5150,
+    sellingPrice: 3500,
     originalPrice: 0,
     discountPercent: 0,
     stockQuantity: 5,
@@ -150,14 +163,14 @@ export const INITIAL_PRODUCTS: Product[] = [
     isNewArrival: false,
     isBestSeller: false,
     isVisible: true,
-    priceApproved: false,
+    priceApproved: true,
   },
   {
     id: 'aj-006-ruby-royale',
     code: 'AJ-006',
     name: 'Ruby Royale',
     category: 'Statement Jewellery',
-    imageUrl: '/assets/aistudio/1796489557104_104e44e8.jpg',
+    imageUrl: '/uploads/images/webp/1796489557104_104e44e8.webp',
     shortDescription:
       'Luminous crystal-style tennis collar anchored by a cushion-cut ruby-toned centerpiece and matching studs.',
     fullDescription:
@@ -165,7 +178,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     style: 'Cocktail Collar & Studs',
     occasions: 'Receptions, Engagements, Anniversary Dinners',
     careNote: STANDARD_CARE_NOTE,
-    sellingPrice: 5500,
+    sellingPrice: 3100,
     originalPrice: 0,
     discountPercent: 0,
     stockQuantity: 4,
@@ -174,14 +187,14 @@ export const INITIAL_PRODUCTS: Product[] = [
     isNewArrival: true,
     isBestSeller: false,
     isVisible: true,
-    priceApproved: false,
+    priceApproved: true,
   },
   {
     id: 'aj-007-the-celeste-set',
     code: 'AJ-007',
     name: 'The Celeste Set',
     category: 'Statement Jewellery',
-    imageUrl: '/assets/aistudio/1796489557121_891ae351.jpg',
+    imageUrl: '/uploads/images/webp/1796489557121_891ae351.webp',
     shortDescription:
       'Refined teardrop crystal-look necklace and matching drop earrings presented for modern evening elegance.',
     fullDescription:
@@ -189,7 +202,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     style: 'Teardrop Evening Necklace Set',
     occasions: 'Engagements, Cocktail Nights, Receptions',
     careNote: STANDARD_CARE_NOTE,
-    sellingPrice: 5300,
+    sellingPrice: 3100,
     originalPrice: 0,
     discountPercent: 0,
     stockQuantity: 5,
@@ -198,14 +211,14 @@ export const INITIAL_PRODUCTS: Product[] = [
     isNewArrival: false,
     isBestSeller: false,
     isVisible: true,
-    priceApproved: false,
+    priceApproved: true,
   },
   {
     id: 'aj-008-midnight-eclet',
     code: 'AJ-008',
     name: 'Midnight Éclet',
     category: 'Statement Jewellery',
-    imageUrl: '/assets/aistudio/1796489557140_6b52759a.jpg',
+    imageUrl: '/uploads/images/webp/1796489557140_6b52759a.webp',
     shortDescription:
       'Cascading crystal-look fringe necklace with matching pear-drop earrings crafted for grand evening spotlights.',
     fullDescription:
@@ -213,7 +226,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     style: 'Graduated Fringe Evening Set',
     occasions: 'Sangeet, Reception, Black-Tie Celebrations',
     careNote: STANDARD_CARE_NOTE,
-    sellingPrice: 5650,
+    sellingPrice: 5100,
     originalPrice: 0,
     discountPercent: 0,
     stockQuantity: 4,
@@ -222,14 +235,14 @@ export const INITIAL_PRODUCTS: Product[] = [
     isNewArrival: true,
     isBestSeller: false,
     isVisible: true,
-    priceApproved: false,
+    priceApproved: true,
   },
   {
     id: 'aj-009-rajlakshmi-temple-haar',
     code: 'AJ-009',
     name: 'Rajlakshmi Temple Haar',
     category: 'Temple Jewellery',
-    imageUrl: '/assets/aistudio/1796489557159_b8fa8724.jpg',
+    imageUrl: '/uploads/images/webp/1796489557159_b8fa8724.webp',
     shortDescription:
       'Double-layered ceremonial Temple Haar accompanied by matching jhumkas and an ornate maang tikka.',
     fullDescription:
@@ -246,14 +259,14 @@ export const INITIAL_PRODUCTS: Product[] = [
     isNewArrival: false,
     isBestSeller: true,
     isVisible: true,
-    priceApproved: false,
+    priceApproved: true,
   },
   {
     id: 'aj-010-celestia-crystal',
     code: 'AJ-010',
     name: 'Celestia Crystal',
     category: 'Statement Jewellery',
-    imageUrl: '/assets/aistudio/1796489557176_9f5092d9.jpg',
+    imageUrl: '/uploads/images/webp/1796489557176_9f5092d9.webp',
     shortDescription:
       'Lavish sculpted floral bib collar with chandelier earrings and a coordinated statement cocktail ring.',
     fullDescription:
@@ -261,7 +274,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     style: 'Crescent Bib Statement Set',
     occasions: 'Receptions, Sangeet, Gala Evenings',
     careNote: STANDARD_CARE_NOTE,
-    sellingPrice: 5800,
+    sellingPrice: 5100,
     originalPrice: 0,
     discountPercent: 0,
     stockQuantity: 4,
@@ -270,14 +283,14 @@ export const INITIAL_PRODUCTS: Product[] = [
     isNewArrival: true,
     isBestSeller: false,
     isVisible: true,
-    priceApproved: false,
+    priceApproved: true,
   },
   {
     id: 'aj-011-champagne-polki',
     code: 'AJ-011',
     name: 'Champagne Polki',
     category: 'Polki-Inspired Jewellery',
-    imageUrl: '/assets/aistudio/1796489557194_4b5b9af2.jpg',
+    imageUrl: '/uploads/images/webp/1796489557194_4b5b9af2.webp',
     shortDescription:
       'Warm champagne-toned Polki-inspired bridal collar with sculpted jhumkas and a matching maang tikka.',
     fullDescription:
@@ -285,7 +298,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     style: 'Polki-Inspired Bridal Collar',
     occasions: 'Weddings, Bridal Trousseau, Receptions',
     careNote: STANDARD_CARE_NOTE,
-    sellingPrice: 5850,
+    sellingPrice: 3100,
     originalPrice: 0,
     discountPercent: 0,
     stockQuantity: 4,
@@ -294,14 +307,14 @@ export const INITIAL_PRODUCTS: Product[] = [
     isNewArrival: false,
     isBestSeller: true,
     isVisible: true,
-    priceApproved: false,
+    priceApproved: true,
   },
   {
     id: 'aj-012-midnight-crystal',
     code: 'AJ-012',
     name: 'Midnight Crystal',
     category: 'Statement Jewellery',
-    imageUrl: '/assets/aistudio/1796489557211_d6a15cb9.jpg',
+    imageUrl: '/uploads/images/webp/1796489557211_d6a15cb9.webp',
     shortDescription:
       'Graceful pear-link crystal-style necklace paired with double-drop earrings for effortless evening poise.',
     fullDescription:
@@ -309,7 +322,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     style: 'Minimalist Evening Set',
     occasions: 'Cocktail Parties, Engagements, Formal Dinners',
     careNote: STANDARD_CARE_NOTE,
-    sellingPrice: 5250,
+    sellingPrice: 3100,
     originalPrice: 0,
     discountPercent: 0,
     stockQuantity: 6,
@@ -318,14 +331,14 @@ export const INITIAL_PRODUCTS: Product[] = [
     isNewArrival: false,
     isBestSeller: false,
     isVisible: true,
-    priceApproved: false,
+    priceApproved: true,
   },
   {
     id: 'aj-013-gulabi-navratan-necklace-set',
     code: 'AJ-013',
     name: 'Gulabi Navratan Necklace Set',
     category: 'Traditional Jewellery Sets',
-    imageUrl: '/assets/aistudio/1796489557228_0f9c1e42.jpg',
+    imageUrl: '/uploads/images/webp/1796489557228_0f9c1e42.webp',
     shortDescription:
       'Multicoloured Navratan-inspired necklace with a blush-rose focal drop and coordinated drop earrings.',
     fullDescription:
@@ -333,7 +346,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     style: 'Navratan-Inspired Heritage Set',
     occasions: 'Festivals, Family Weddings, Traditional Gatherings',
     careNote: STANDARD_CARE_NOTE,
-    sellingPrice: 5450,
+    sellingPrice: 4500,
     originalPrice: 0,
     discountPercent: 0,
     stockQuantity: 5,
@@ -342,14 +355,14 @@ export const INITIAL_PRODUCTS: Product[] = [
     isNewArrival: false,
     isBestSeller: false,
     isVisible: true,
-    priceApproved: false,
+    priceApproved: true,
   },
   {
     id: 'aj-014-rajwada-kundan-set',
     code: 'AJ-014',
     name: 'Rajwada Kundan Set',
     category: 'Royal Kundan Jewellery',
-    imageUrl: '/assets/aistudio/1796489557247_3b04f001.jpg',
+    imageUrl: '/uploads/images/webp/1796489557247_3b04f001.webp',
     shortDescription:
       'Bold Royal Kundan collar layered with deep emerald-toned bead drops and dramatic statement earrings.',
     fullDescription:
@@ -357,7 +370,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     style: 'Royal Kundan Collar Set',
     occasions: 'Weddings, Sangeet, Royal Festive Wear',
     careNote: STANDARD_CARE_NOTE,
-    sellingPrice: 5750,
+    sellingPrice: 3750,
     originalPrice: 0,
     discountPercent: 0,
     stockQuantity: 4,
@@ -366,14 +379,14 @@ export const INITIAL_PRODUCTS: Product[] = [
     isNewArrival: false,
     isBestSeller: true,
     isVisible: true,
-    priceApproved: false,
+    priceApproved: true,
   },
   {
     id: 'aj-015-rajwada-pearl-kundan-set',
     code: 'AJ-015',
     name: 'Rajwada Pearl Kundan Set',
     category: 'Bridal Jewellery Sets',
-    imageUrl: '/assets/aistudio/1796489557264_c8f89dae.jpg',
+    imageUrl: '/uploads/images/webp/1796489557264_c8f89dae.webp',
     shortDescription:
       'Opulent bridal Kundan necklace strung with multi-strand pearl-style bands, grand earrings, and maang tikka.',
     fullDescription:
@@ -381,7 +394,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     style: 'Signature Bridal Kundan Ensemble',
     occasions: 'Bridal Ceremony, Wedding Reception, Royal Trousseau',
     careNote: STANDARD_CARE_NOTE,
-    sellingPrice: 5990,
+    sellingPrice: 3000,
     originalPrice: 0,
     discountPercent: 0,
     stockQuantity: 3,
@@ -390,14 +403,14 @@ export const INITIAL_PRODUCTS: Product[] = [
     isNewArrival: false,
     isBestSeller: true,
     isVisible: true,
-    priceApproved: false,
+    priceApproved: true,
   },
   {
     id: 'aj-016-panan-rajsi',
     code: 'AJ-016',
     name: 'Panan Rajsi',
     category: 'Bridal Jewellery Sets',
-    imageUrl: '/assets/aistudio/1796489557289_bbde654e.jpg',
+    imageUrl: '/uploads/images/webp/1796489557289_bbde654e.webp',
     shortDescription:
       'Regal multi-strand green-beaded necklace with a grand emerald-toned statement pendant and matching earrings.',
     fullDescription:
@@ -405,7 +418,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     style: 'Maharani Beaded Bridal Set',
     occasions: 'Weddings, Festive Celebrations, Bridal Portraits',
     careNote: STANDARD_CARE_NOTE,
-    sellingPrice: 5800,
+    sellingPrice: 8500,
     originalPrice: 0,
     discountPercent: 0,
     stockQuantity: 4,
@@ -414,14 +427,14 @@ export const INITIAL_PRODUCTS: Product[] = [
     isNewArrival: true,
     isBestSeller: true,
     isVisible: true,
-    priceApproved: false,
+    priceApproved: true,
   },
   {
     id: 'aj-017-gulabi-heirloom',
     code: 'AJ-017',
     name: 'Gulabi Heirloom',
     category: 'Royal Kundan Jewellery',
-    imageUrl: '/assets/aistudio/1796489557313_d66a8594.jpg',
+    imageUrl: '/uploads/images/webp/1796489557313_d66a8594.webp',
     shortDescription:
       'Luminous pearl-style banded necklace set with ruby and emerald-toned motifs, earrings, and maang tikka.',
     fullDescription:
@@ -429,7 +442,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     style: 'Pearl & Kundan Heritage Set',
     occasions: 'Weddings, Festive Celebrations, Bridal Mehendi',
     careNote: STANDARD_CARE_NOTE,
-    sellingPrice: 5700,
+    sellingPrice: 5500,
     originalPrice: 0,
     discountPercent: 0,
     stockQuantity: 4,
@@ -438,14 +451,14 @@ export const INITIAL_PRODUCTS: Product[] = [
     isNewArrival: false,
     isBestSeller: false,
     isVisible: true,
-    priceApproved: false,
+    priceApproved: true,
   },
   {
     id: 'aj-018-the-devi-hasli-set',
     code: 'AJ-018',
     name: 'The Devi Hasli Set',
     category: 'Temple Jewellery',
-    imageUrl: '/assets/aistudio/1796489557335_a943d563.jpg',
+    imageUrl: '/uploads/images/webp/1796489557335_a943d563.webp',
     shortDescription:
       'Sculpted antique-finish temple hasli necklace adorned with sacred relief motifs and matching jhumkas.',
     fullDescription:
@@ -469,7 +482,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     code: 'AJ-019',
     name: 'The Rajwada Set',
     category: 'Traditional Jewellery Sets',
-    imageUrl: '/assets/aistudio/1796489557358_058600a4.jpg',
+    imageUrl: '/uploads/images/webp/1796489557358_058600a4.webp',
     shortDescription:
       'Sleek crimson-drop collar necklace with refined geometric link detailing and matching ruby-toned earrings.',
     fullDescription:
@@ -477,7 +490,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     style: 'Refined Traditional Pendant Set',
     occasions: 'Engagements, Family Celebrations, Receptions',
     careNote: STANDARD_CARE_NOTE,
-    sellingPrice: 5300,
+    sellingPrice: 2800,
     originalPrice: 0,
     discountPercent: 0,
     stockQuantity: 5,
@@ -486,14 +499,14 @@ export const INITIAL_PRODUCTS: Product[] = [
     isNewArrival: false,
     isBestSeller: false,
     isVisible: true,
-    priceApproved: false,
+    priceApproved: true,
   },
   {
     id: 'aj-020-devi-choker-set',
     code: 'AJ-020',
     name: 'Devi Choker Set',
     category: 'Choker Sets',
-    imageUrl: '/assets/aistudio/1796489557377_9c91016e.jpg',
+    imageUrl: '/uploads/images/webp/1796489557377_9c91016e.webp',
     shortDescription:
       'Intricate antique-tone temple choker embellished with jewel-hued accents and oversized ceremonial jhumkas.',
     fullDescription:
@@ -517,7 +530,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     code: 'AJ-021',
     name: 'Emerald Temple',
     category: 'Temple Jewellery',
-    imageUrl: '/assets/aistudio/1796489557395_e13bd120.jpg',
+    imageUrl: '/uploads/images/webp/1796489557395_e13bd120.webp',
     shortDescription:
       'Richly carved antique-finish temple collar detailed with emerald-green and ruby-toned accents and jhumkas.',
     fullDescription:
@@ -541,7 +554,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     code: 'AJ-022',
     name: 'The Heritage Lakshmi Set',
     category: 'Temple Jewellery',
-    imageUrl: '/assets/aistudio/1796489557412_ba9d01ec.jpg',
+    imageUrl: '/uploads/images/webp/1796489557412_ba9d01ec.webp',
     shortDescription:
       'Broad sculptural temple necklace adorned with traditional motifs, green bead drops, and matching jhumkas.',
     fullDescription:
@@ -565,7 +578,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     code: 'AJ-023',
     name: 'The Devika Set',
     category: 'Heavy Bridal Necklaces',
-    imageUrl: '/assets/aistudio/1796489557428_de8574d5.jpg',
+    imageUrl: '/uploads/images/webp/1796489557428_de8574d5.webp',
     shortDescription:
       'Majestic antique-tone bridal necklace anchored by a grand sculptural medallion pendant and temple jhumkas.',
     fullDescription:
@@ -573,7 +586,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     style: 'Heavy Bridal Medallion Necklace',
     occasions: 'Bridal Muhurtham, Wedding Ceremonies, Grand Festivals',
     careNote: STANDARD_CARE_NOTE,
-    sellingPrice: 5850,
+    sellingPrice: 3000,
     originalPrice: 0,
     discountPercent: 0,
     stockQuantity: 3,
@@ -582,14 +595,14 @@ export const INITIAL_PRODUCTS: Product[] = [
     isNewArrival: false,
     isBestSeller: false,
     isVisible: true,
-    priceApproved: false,
+    priceApproved: true,
   },
   {
     id: 'aj-024-noor-e-zar',
     code: 'AJ-024',
     name: 'Noor-e-Zar',
     category: 'Polki-Inspired Jewellery',
-    imageUrl: '/assets/aistudio/1796489557444_53417b3e.jpg',
+    imageUrl: '/uploads/images/webp/1796489557444_53417b3e.webp',
     shortDescription:
       'Luminous Polki-inspired collar with soft gold-tone framing, coordinated rectangular studs, and maang tikka.',
     fullDescription:
@@ -597,7 +610,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     style: 'Polki-Inspired Collar & Tikka',
     occasions: 'Day Weddings, Engagements, Festive Receptions',
     careNote: STANDARD_CARE_NOTE,
-    sellingPrice: 5400,
+    sellingPrice: 3500,
     originalPrice: 0,
     discountPercent: 0,
     stockQuantity: 5,
@@ -606,14 +619,14 @@ export const INITIAL_PRODUCTS: Product[] = [
     isNewArrival: false,
     isBestSeller: false,
     isVisible: true,
-    priceApproved: false,
+    priceApproved: true,
   },
   {
     id: 'aj-025-panan-chandrika',
     code: 'AJ-025',
     name: 'Panan Chandrika',
     category: 'Polki-Inspired Jewellery',
-    imageUrl: '/assets/aistudio/1796489557460_19bfb45b.jpg',
+    imageUrl: '/uploads/images/webp/1796489557460_19bfb45b.webp',
     shortDescription:
       'Delicate crescent-leaf inspired necklace featuring soft green-accented drops and floral earrings.',
     fullDescription:
@@ -621,7 +634,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     style: 'Botanical Polki-Inspired Set',
     occasions: 'Mehendi, Sangeet, Cocktail Evenings',
     careNote: STANDARD_CARE_NOTE,
-    sellingPrice: 5350,
+    sellingPrice: 4900,
     originalPrice: 0,
     discountPercent: 0,
     stockQuantity: 5,
@@ -630,14 +643,14 @@ export const INITIAL_PRODUCTS: Product[] = [
     isNewArrival: true,
     isBestSeller: false,
     isVisible: true,
-    priceApproved: false,
+    priceApproved: true,
   },
   {
     id: 'aj-026-rang-mahal-navratan',
     code: 'AJ-026',
     name: 'Rang Mahal Navratan',
     category: 'Traditional Jewellery Sets',
-    imageUrl: '/assets/aistudio/1796489557477_b7dc6ef5.jpg',
+    imageUrl: '/uploads/images/webp/1796489557477_b7dc6ef5.webp',
     shortDescription:
       'Vibrant pastel Navratan-inspired floral necklace accompanied by matching floral studs and maang tikka.',
     fullDescription:
@@ -654,14 +667,14 @@ export const INITIAL_PRODUCTS: Product[] = [
     isNewArrival: true,
     isBestSeller: false,
     isVisible: true,
-    priceApproved: false,
+    priceApproved: true,
   },
   {
     id: 'aj-027-navrasa-emerald',
     code: 'AJ-027',
     name: 'Navrasa Emerald',
     category: 'Royal Kundan Jewellery',
-    imageUrl: '/assets/aistudio/1796489557494_84807f88.jpg',
+    imageUrl: '/uploads/images/webp/1796489557494_84807f88.webp',
     shortDescription:
       'Rich emerald-toned Kundan-style collar with fine sparkling surrounds and matching drop earrings.',
     fullDescription:
@@ -669,7 +682,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     style: 'Emerald Kundan Collar',
     occasions: 'Weddings, Sangeet, Festive Gatherings',
     careNote: STANDARD_CARE_NOTE,
-    sellingPrice: 5550,
+    sellingPrice: 5100,
     originalPrice: 0,
     discountPercent: 0,
     stockQuantity: 4,
@@ -678,14 +691,14 @@ export const INITIAL_PRODUCTS: Product[] = [
     isNewArrival: false,
     isBestSeller: false,
     isVisible: true,
-    priceApproved: false,
+    priceApproved: true,
   },
   {
     id: 'aj-028-emerald-gulnaar',
     code: 'AJ-028',
     name: 'Emerald Gulnaar',
     category: 'Royal Kundan Jewellery',
-    imageUrl: '/assets/aistudio/1796489557512_23750942.jpg',
+    imageUrl: '/uploads/images/webp/1796489557512_23750942.webp',
     shortDescription:
       'Floral rosette Kundan-inspired necklace alternating luminous petals and rich emerald-green blossoms with earrings.',
     fullDescription:
@@ -693,7 +706,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     style: 'Floral Emerald Kundan Set',
     occasions: 'Weddings, Festive Evenings, Family Celebrations',
     careNote: STANDARD_CARE_NOTE,
-    sellingPrice: 5600,
+    sellingPrice: 5100,
     originalPrice: 0,
     discountPercent: 0,
     stockQuantity: 5,
@@ -702,14 +715,14 @@ export const INITIAL_PRODUCTS: Product[] = [
     isNewArrival: false,
     isBestSeller: true,
     isVisible: true,
-    priceApproved: false,
+    priceApproved: true,
   },
   {
     id: 'aj-029-mint-maharani',
     code: 'AJ-029',
     name: 'Mint Maharani',
     category: 'Choker Sets',
-    imageUrl: '/assets/aistudio/1796489557529_090219a7.jpg',
+    imageUrl: '/uploads/images/webp/1796489557529_090219a7.webp',
     shortDescription:
       'Sculptural pastel mint-green bridal choker framed with pearl-style accents and oversized square stud earrings.',
     fullDescription:
@@ -717,7 +730,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     style: 'Pastel Bridal Choker Set',
     occasions: 'Day Weddings, Bridal Trousseau, Receptions',
     careNote: STANDARD_CARE_NOTE,
-    sellingPrice: 5750,
+    sellingPrice: 5500,
     originalPrice: 0,
     discountPercent: 0,
     stockQuantity: 4,
@@ -726,14 +739,14 @@ export const INITIAL_PRODUCTS: Product[] = [
     isNewArrival: true,
     isBestSeller: true,
     isVisible: true,
-    priceApproved: false,
+    priceApproved: true,
   },
   {
     id: 'aj-030-shwet-tara',
     code: 'AJ-030',
     name: 'Shwet Tara',
     category: 'Polki-Inspired Jewellery',
-    imageUrl: '/assets/aistudio/1796489557545_f83e337c.jpg',
+    imageUrl: '/uploads/images/webp/1796489557545_f83e337c.webp',
     shortDescription:
       'Multi-strand ivory pearl-style choker featuring Polki-inspired teardrop hangings, earrings, and maang tikka.',
     fullDescription:
@@ -741,7 +754,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     style: 'Pearl & Polki-Inspired Choker',
     occasions: 'Weddings, Engagements, Bridal Sangeet',
     careNote: STANDARD_CARE_NOTE,
-    sellingPrice: 5700,
+    sellingPrice: 5500,
     originalPrice: 0,
     discountPercent: 0,
     stockQuantity: 4,
@@ -750,14 +763,14 @@ export const INITIAL_PRODUCTS: Product[] = [
     isNewArrival: true,
     isBestSeller: false,
     isVisible: true,
-    priceApproved: false,
+    priceApproved: true,
   },
   {
     id: 'aj-031-mayura-rani-necklace-set',
     code: 'AJ-031',
     name: 'Mayura Rani Necklace Set',
     category: 'Heavy Bridal Necklaces',
-    imageUrl: '/assets/aistudio/1796489557561_e937e6bb.jpg',
+    imageUrl: '/uploads/images/webp/1796489557561_e937e6bb.webp',
     shortDescription:
       'Grand bridal collar necklace adorned with royal peacock motifs, deep jewel-toned accents, and matching jhumkas.',
     fullDescription:
@@ -774,14 +787,14 @@ export const INITIAL_PRODUCTS: Product[] = [
     isNewArrival: false,
     isBestSeller: false,
     isVisible: true,
-    priceApproved: false,
+    priceApproved: true,
   },
   {
     id: 'aj-032-neelam-noor-necklace-set',
     code: 'AJ-032',
     name: 'Neelam Noor Necklace Set',
     category: 'Traditional Jewellery Sets',
-    imageUrl: '/assets/aistudio/1796489557579_d735b769.jpg',
+    imageUrl: '/uploads/images/webp/1796489557579_d735b769.webp',
     shortDescription:
       'Traditional antique-finish necklace highlighted with soft turquoise-blue enamel medallions and pearl-style drops.',
     fullDescription:
@@ -789,7 +802,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     style: 'Enamel-Inspired Heritage Set',
     occasions: 'Festivals, Mehendi, Intimate Weddings',
     careNote: STANDARD_CARE_NOTE,
-    sellingPrice: 5350,
+    sellingPrice: 3800,
     originalPrice: 0,
     discountPercent: 0,
     stockQuantity: 5,
@@ -798,14 +811,14 @@ export const INITIAL_PRODUCTS: Product[] = [
     isNewArrival: false,
     isBestSeller: false,
     isVisible: true,
-    priceApproved: false,
+    priceApproved: true,
   },
   {
     id: 'aj-033-lakshmi-choker-set',
     code: 'AJ-033',
     name: 'Lakshmi Choker Set',
     category: 'Choker Sets',
-    imageUrl: '/assets/aistudio/1796489557595_75b2ffca.jpg',
+    imageUrl: '/uploads/images/webp/1796489557595_75b2ffca.webp',
     shortDescription:
       'Traditional woven-look bridal temple choker finished with pearl-style clusters and matching bell jhumkas.',
     fullDescription:
@@ -813,7 +826,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     style: 'Pearl-Edged Temple Choker',
     occasions: 'Weddings, Auspicious Pujas, Traditional Silk Wear',
     careNote: STANDARD_CARE_NOTE,
-    sellingPrice: 5500,
+    sellingPrice: 3000,
     originalPrice: 0,
     discountPercent: 0,
     stockQuantity: 5,
@@ -822,14 +835,14 @@ export const INITIAL_PRODUCTS: Product[] = [
     isNewArrival: false,
     isBestSeller: false,
     isVisible: true,
-    priceApproved: false,
+    priceApproved: true,
   },
   {
     id: 'aj-034-mayura-heritage-bangle',
     code: 'AJ-034',
     name: 'Mayura Heritage Bangle',
     category: 'Bangles',
-    imageUrl: '/assets/aistudio/1796489557612_ae4fbf6d.jpg',
+    imageUrl: '/uploads/images/webp/1796489557612_ae4fbf6d.webp',
     shortDescription:
       'Pair of richly sculpted antique-tone bridal kadas embellished with peacock detailing and jewel-hued accents.',
     fullDescription:
@@ -837,7 +850,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     style: 'Sculpted Bridal Kada Pair',
     occasions: 'Bridal Wear, Weddings, Festive Occasions',
     careNote: STANDARD_CARE_NOTE,
-    sellingPrice: 5200,
+    sellingPrice: 4100,
     originalPrice: 0,
     discountPercent: 0,
     stockQuantity: 6,
@@ -846,14 +859,14 @@ export const INITIAL_PRODUCTS: Product[] = [
     isNewArrival: true,
     isBestSeller: true,
     isVisible: true,
-    priceApproved: false,
+    priceApproved: true,
   },
   {
     id: 'aj-035-emerald-kundan-rani-haar',
     code: 'AJ-035',
     name: 'Emerald Kundan Rani Haar',
     category: 'Bridal Jewellery Sets',
-    imageUrl: '/assets/aistudio/1796489557631_d0464254.jpg',
+    imageUrl: '/uploads/images/webp/1796489557631_d0464254.webp',
     shortDescription:
       'Signature royal Kundan bridal ensemble adorned with deep emerald-green drops, grand earrings, and maang tikka.',
     fullDescription:

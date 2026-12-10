@@ -1,18 +1,46 @@
-import React, { useEffect, useRef } from 'react';
+import React, { Suspense, lazy, useEffect, useRef } from 'react';
 import { StoreProvider, useStore } from './context/StoreContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Header } from './components/Header';
 import { HomePage } from './components/HomePage';
-import { CollectionPage } from './components/CollectionPage';
-import { ProductDetailPage } from './components/ProductDetailPage';
-import { CartPage } from './components/CartPage';
-import { CheckoutPage } from './components/CheckoutPage';
-import { OrderConfirmationPage } from './components/OrderConfirmationPage';
-import { AccountPage } from './components/AccountPage';
-import { InfoPages } from './components/InfoPages';
-import { AdminDashboard } from './components/AdminDashboard';
 import { Footer } from './components/Footer';
 import { FloatingBottomNav } from './components/FloatingBottomNav';
+
+// Code-split secondary routes to keep initial homepage bundle lightweight and fast
+const CollectionPage = lazy(() =>
+  import('./components/CollectionPage').then((m) => ({ default: m.CollectionPage }))
+);
+const ProductDetailPage = lazy(() =>
+  import('./components/ProductDetailPage').then((m) => ({
+    default: m.ProductDetailPage,
+  }))
+);
+const CartPage = lazy(() =>
+  import('./components/CartPage').then((m) => ({ default: m.CartPage }))
+);
+const CheckoutPage = lazy(() =>
+  import('./components/CheckoutPage').then((m) => ({ default: m.CheckoutPage }))
+);
+const OrderConfirmationPage = lazy(() =>
+  import('./components/OrderConfirmationPage').then((m) => ({
+    default: m.OrderConfirmationPage,
+  }))
+);
+const AccountPage = lazy(() =>
+  import('./components/AccountPage').then((m) => ({ default: m.AccountPage }))
+);
+const InfoPages = lazy(() =>
+  import('./components/InfoPages').then((m) => ({ default: m.InfoPages }))
+);
+const AdminDashboard = lazy(() =>
+  import('./components/AdminDashboard').then((m) => ({ default: m.AdminDashboard }))
+);
+
+const RouteFallback: React.FC = () => (
+  <div className="max-w-7xl mx-auto px-4 py-16 text-center text-xs font-semibold uppercase tracking-[0.22em] text-[#75685A]">
+    Loading ANJALI JEWELS...
+  </div>
+);
 
 const BoutiqueShell: React.FC = () => {
   const { view, navigate, toast } = useStore();
@@ -32,9 +60,9 @@ const BoutiqueShell: React.FC = () => {
       navigate({ type: 'home' });
       window.setTimeout(() => {
         searchInputRef.current?.focus();
-      }, 120);
+      }, 100);
     } else {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: 'auto' });
       searchInputRef.current?.focus();
     }
   };
@@ -44,53 +72,57 @@ const BoutiqueShell: React.FC = () => {
       <Header onFocusSearch={handleFocusSearch} />
 
       <main className="flex-1 w-full">
-        {view.type === 'home' && <HomePage searchInputRef={searchInputRef} />}
+        {view.type === 'home' ? (
+          <HomePage searchInputRef={searchInputRef} />
+        ) : (
+          <Suspense fallback={<RouteFallback />}>
+            {view.type === 'collection' && (
+              <CollectionPage
+                mode="collection"
+                filter={view.filter}
+                title={view.title}
+                subtitle={view.subtitle}
+              />
+            )}
 
-        {view.type === 'collection' && (
-          <CollectionPage
-            mode="collection"
-            filter={view.filter}
-            title={view.title}
-            subtitle={view.subtitle}
-          />
+            {view.type === 'search' && (
+              <CollectionPage
+                mode="search"
+                title={`Search: "${view.query}"`}
+                subtitle="Results across the ANJALI JEWELS archive"
+                searchQuery={view.query}
+              />
+            )}
+
+            {view.type === 'wishlist' && (
+              <CollectionPage
+                mode="wishlist"
+                title="Royal Wishlist"
+                subtitle="Your curated selection of ANJALI JEWELS pieces"
+              />
+            )}
+
+            {view.type === 'product' && (
+              <ProductDetailPage productId={view.productId} />
+            )}
+
+            {view.type === 'cart' && <CartPage />}
+
+            {view.type === 'checkout' && (
+              <CheckoutPage buyNowItem={view.buyNowItem} />
+            )}
+
+            {view.type === 'order-confirmation' && (
+              <OrderConfirmationPage order={view.order} />
+            )}
+
+            {view.type === 'account' && <AccountPage initialTab={view.tab} />}
+
+            {view.type === 'info' && <InfoPages page={view.page} />}
+
+            {view.type === 'admin' && <AdminDashboard />}
+          </Suspense>
         )}
-
-        {view.type === 'search' && (
-          <CollectionPage
-            mode="search"
-            title={`Search: "${view.query}"`}
-            subtitle="Results across the ANJALI JEWELS archive"
-            searchQuery={view.query}
-          />
-        )}
-
-        {view.type === 'wishlist' && (
-          <CollectionPage
-            mode="wishlist"
-            title="Royal Wishlist"
-            subtitle="Your curated selection of ANJALI JEWELS pieces"
-          />
-        )}
-
-        {view.type === 'product' && (
-          <ProductDetailPage productId={view.productId} />
-        )}
-
-        {view.type === 'cart' && <CartPage />}
-
-        {view.type === 'checkout' && (
-          <CheckoutPage buyNowItem={view.buyNowItem} />
-        )}
-
-        {view.type === 'order-confirmation' && (
-          <OrderConfirmationPage order={view.order} />
-        )}
-
-        {view.type === 'account' && <AccountPage initialTab={view.tab} />}
-
-        {view.type === 'info' && <InfoPages page={view.page} />}
-
-        {view.type === 'admin' && <AdminDashboard />}
       </main>
 
       <Footer />

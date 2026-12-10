@@ -743,10 +743,16 @@ export const AdminDashboard: React.FC = () => {
                     </p>
                     <p className="text-xs text-[#75685A]">
                       {order.paymentMethod === 'cod'
-                        ? `COD (incl. ₹${order.codCharge} fee)`
-                        : 'Online Payment'}
+                        ? `COD · ₹${order.codAdvancePaid ?? 100} Advance Paid · ₹${order.remainingCodAmount ?? Math.max(0, order.totalAmount - 100)} Due at Delivery`
+                        : 'Full Online Payment'}
+                      {` · Shipping: ₹${order.shippingCharge ?? 100}`}
                       {order.discountCode ? ` · Code: ${order.discountCode}` : ''}
                     </p>
+                    {order.transactionId && (
+                      <p className="text-[11px] font-mono text-[#2D6A4F]">
+                        Txn: {order.transactionId}
+                      </p>
+                    )}
                     <div className="flex flex-wrap gap-2 mt-1">
                       <select
                         value={order.orderStatus}
@@ -777,8 +783,10 @@ export const AdminDashboard: React.FC = () => {
                         className="px-3 py-1.5 rounded-md bg-[#F3E9D9] border border-[#B89A62]/45 text-xs font-semibold text-[#34291F]"
                       >
                         <option value="pending">Payment Pending</option>
-                        <option value="paid">Paid</option>
+                        <option value="advance_paid">COD ₹100 Advance Paid</option>
+                        <option value="paid">Paid in Full</option>
                         <option value="cod_due">COD Due</option>
+                        <option value="failed">Payment Failed</option>
                         <option value="refunded">Refunded</option>
                       </select>
                     </div>

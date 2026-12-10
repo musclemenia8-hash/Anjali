@@ -290,7 +290,8 @@ export const AccountPage: React.FC<AccountPageProps> = ({
                                   year: 'numeric',
                                 })
                               : ''}{' '}
-                            · {order.paymentMethod === 'cod' ? 'Cash on Delivery' : 'Online Payment'}
+                            · {order.paymentMethod === 'cod' ? 'Cash on Delivery (₹100 Advance)' : 'Full Online Payment'}
+                            {order.transactionId ? ` · Txn: ${order.transactionId}` : ''}
                           </p>
                         </div>
 
@@ -301,6 +302,12 @@ export const AccountPage: React.FC<AccountPageProps> = ({
                           <p className="text-base font-semibold text-[#34291F] tabular-nums">
                             {formatINR(order.totalAmount)}
                           </p>
+                          {order.paymentMethod === 'cod' && (
+                            <p className="text-[11px] text-[#75685A] tabular-nums">
+                              Advance Paid: {formatINR(order.codAdvancePaid ?? 100)} · COD Due:{' '}
+                              {formatINR(order.remainingCodAmount ?? Math.max(0, order.totalAmount - 100))}
+                            </p>
+                          )}
                         </div>
                       </div>
 

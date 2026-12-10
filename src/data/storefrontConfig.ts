@@ -1,13 +1,15 @@
 import type { StorefrontConfig } from '../types';
 
 export const DEFAULT_STOREFRONT_CONFIG: StorefrontConfig = {
-  announcementText: 'COMPLIMENTARY INSURED SHIPPING ACROSS INDIA',
+  announcementText: 'INSURED PAN-INDIA SHIPPING ₹100 FLAT · ONLINE & COD (₹100 ADVANCE)',
   heroSlides: [
     {
       id: 'hero-1',
       mediaType: 'video',
-      videoUrl: '/assets/aistudio/VID-20261205-WA0164_08d1c92a.mp4',
-      imageUrl: '/assets/aistudio/1796489557631_d0464254.jpg',
+      videoUrl: '/uploads/videos/hero/hero-1.mp4',
+      videoWebmUrl: '/uploads/videos/hero/hero-1.webm',
+      posterWebpUrl: '/uploads/videos/hero/hero-1-poster.webp',
+      imageUrl: '/uploads/images/webp/1796489557631_d0464254.webp',
       subjectFocusY: 36,
       bottomCropPercent: 0,
       eyebrow: 'THE ROYAL SIGNATURE',
@@ -20,8 +22,10 @@ export const DEFAULT_STOREFRONT_CONFIG: StorefrontConfig = {
     {
       id: 'hero-2',
       mediaType: 'video',
-      videoUrl: '/assets/aistudio/VID-20261130-WA0007_d841b407.mp4',
-      imageUrl: '/assets/aistudio/1796489557545_f83e337c.jpg',
+      videoUrl: '/uploads/videos/hero/hero-2.mp4',
+      videoWebmUrl: '/uploads/videos/hero/hero-2.webm',
+      posterWebpUrl: '/uploads/videos/hero/hero-2-poster.webp',
+      imageUrl: '/uploads/images/webp/1796489557545_f83e337c.webp',
       subjectFocusY: 40,
       bottomCropPercent: 0,
       eyebrow: 'POLKI-INSPIRED COUTURE',
@@ -34,8 +38,10 @@ export const DEFAULT_STOREFRONT_CONFIG: StorefrontConfig = {
     {
       id: 'hero-3',
       mediaType: 'video',
-      videoUrl: '/assets/aistudio/VN20261207_144945_2d1090bd.mp4',
-      imageUrl: '/assets/aistudio/1796489557579_d735b769.jpg',
+      videoUrl: '/uploads/videos/hero/hero-3.mp4',
+      videoWebmUrl: '/uploads/videos/hero/hero-3.webm',
+      posterWebpUrl: '/uploads/videos/hero/hero-3-poster.webp',
+      imageUrl: '/uploads/images/webp/1796489557579_d735b769.webp',
       subjectFocusY: 42,
       bottomCropPercent: 0,
       eyebrow: 'CONTEMPORARY RADIANCE',
@@ -48,8 +54,10 @@ export const DEFAULT_STOREFRONT_CONFIG: StorefrontConfig = {
     {
       id: 'hero-4',
       mediaType: 'video',
-      videoUrl: '/assets/aistudio/VID-20261205-WA0185_ca0dbbfd.mp4',
-      imageUrl: '/assets/aistudio/1796489557264_c8f89dae.jpg',
+      videoUrl: '/uploads/videos/hero/hero-4.mp4',
+      videoWebmUrl: '/uploads/videos/hero/hero-4.webm',
+      posterWebpUrl: '/uploads/videos/hero/hero-4-poster.webp',
+      imageUrl: '/uploads/images/webp/1796489557264_c8f89dae.webp',
       subjectFocusY: 40,
       bottomCropPercent: 0,
       eyebrow: 'DIVINE TEMPLE HERITAGE',

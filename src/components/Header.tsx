@@ -206,14 +206,14 @@ export const Header: React.FC<HeaderProps> = ({ onFocusSearch }) => {
               </button>
 
               {quickMenuOpen && (
-                <div className="absolute right-0 mt-2 w-60 rounded-xl bg-[#FAF4EB] border border-[#8D6F47]/65 shadow-[0_14px_36px_rgba(32,18,12,0.22)] py-2 z-50">
+                <div className="absolute right-0 mt-2 w-64 rounded-xl bg-[#FAF4EB] border border-[#8D6F47]/65 shadow-[0_14px_36px_rgba(32,18,12,0.22)] py-2 z-50">
                   <button
                     type="button"
                     onClick={() => {
                       setQuickMenuOpen(false);
                       navigate({ type: 'account', tab: 'profile' });
                     }}
-                    className="w-full px-4 py-2.5 text-left text-xs font-semibold text-[#1E120B] hover:bg-[#F2D6DA]/60 hover:text-[#5E1928] flex items-center gap-3 transition-colors cursor-pointer"
+                    className="w-full px-4 py-2.5 text-left text-[14px] font-semibold text-[#110804] hover:bg-[#F2D6DA]/65 hover:text-[#4A101E] flex items-center gap-3 transition-colors cursor-pointer"
                   >
                     <User className="w-4 h-4 text-[#5E1928]" />
                     <span>
@@ -229,7 +229,7 @@ export const Header: React.FC<HeaderProps> = ({ onFocusSearch }) => {
                       setQuickMenuOpen(false);
                       navigate({ type: 'account', tab: 'orders' });
                     }}
-                    className="w-full px-4 py-2.5 text-left text-xs font-semibold text-[#1E120B] hover:bg-[#F2D6DA]/60 hover:text-[#5E1928] flex items-center gap-3 transition-colors cursor-pointer"
+                    className="w-full px-4 py-2.5 text-left text-[14px] font-semibold text-[#110804] hover:bg-[#F2D6DA]/65 hover:text-[#4A101E] flex items-center gap-3 transition-colors cursor-pointer"
                   >
                     <Package className="w-4 h-4 text-[#5E1928]" />
                     <span>My Orders &amp; Tracking</span>
@@ -241,7 +241,7 @@ export const Header: React.FC<HeaderProps> = ({ onFocusSearch }) => {
                       setQuickMenuOpen(false);
                       navigate({ type: 'info', page: 'heritage' });
                     }}
-                    className="w-full px-4 py-2.5 text-left text-xs font-semibold text-[#1E120B] hover:bg-[#F2D6DA]/60 hover:text-[#5E1928] flex items-center gap-3 transition-colors cursor-pointer"
+                    className="w-full px-4 py-2.5 text-left text-[14px] font-semibold text-[#110804] hover:bg-[#F2D6DA]/65 hover:text-[#4A101E] flex items-center gap-3 transition-colors cursor-pointer"
                   >
                     <Sparkles className="w-4 h-4 text-[#5E1928]" />
                     <span>Heritage Chronicle</span>
@@ -255,7 +255,7 @@ export const Header: React.FC<HeaderProps> = ({ onFocusSearch }) => {
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => setQuickMenuOpen(false)}
-                    className="w-full px-4 py-2.5 text-left text-xs font-semibold text-[#1E120B] hover:bg-[#F2D6DA]/60 hover:text-[#5E1928] flex items-center gap-3 transition-colors"
+                    className="w-full px-4 py-2.5 text-left text-[14px] font-semibold text-[#110804] hover:bg-[#F2D6DA]/65 hover:text-[#4A101E] flex items-center gap-3 transition-colors"
                   >
                     <MessageCircle className="w-4 h-4 text-[#5E1928]" />
                     <span>WhatsApp Concierge</span>
@@ -269,7 +269,7 @@ export const Header: React.FC<HeaderProps> = ({ onFocusSearch }) => {
                       setQuickMenuOpen(false);
                       navigate({ type: 'admin' });
                     }}
-                    className="w-full px-4 py-2.5 text-left text-xs font-bold text-[#5E1928] hover:bg-[#F2D6DA]/60 flex items-center gap-3 transition-colors cursor-pointer"
+                    className="w-full px-4 py-2.5 text-left text-[14px] font-bold text-[#4A101E] hover:bg-[#F2D6DA]/65 flex items-center gap-3 transition-colors cursor-pointer"
                   >
                     <ShieldCheck className="w-4 h-4 text-[#5E1928]" />
                     <span>
@@ -367,9 +367,9 @@ export const Header: React.FC<HeaderProps> = ({ onFocusSearch }) => {
                 ))}
               </div>
 
-              {/* Categories */}
-              <div className="space-y-1 pt-4 border-t border-[#8D6F47]/25">
-                <p className="text-[10px] font-bold tracking-[0.24em] uppercase text-[#5E1928] mb-2">
+              {/* Categories — Enhanced Readability & Dark Contrast */}
+              <div className="space-y-1.5 pt-4 border-t border-[#8D6F47]/25">
+                <p className="text-[11px] font-bold tracking-[0.24em] uppercase text-[#4A101E] mb-2.5">
                   Shop by Category
                 </p>
                 {CATEGORY_ORDER.map((cat) => (
@@ -380,10 +380,10 @@ export const Header: React.FC<HeaderProps> = ({ onFocusSearch }) => {
                       setDrawerOpen(false);
                       navigateByDestination(`category:${cat}`);
                     }}
-                    className="w-full flex items-center justify-between py-2 px-3 rounded-lg text-[13px] font-medium text-[#2A1B12] hover:bg-[#F2D6DA]/65 hover:text-[#5E1928] transition-colors cursor-pointer"
+                    className="w-full flex items-center justify-between py-2.5 px-3 rounded-lg text-[15px] sm:text-base font-semibold text-[#110804] hover:bg-[#F2D6DA]/70 hover:text-[#4A101E] transition-colors cursor-pointer"
                   >
                     <span>{cat}</span>
-                    <ChevronRight className="w-3.5 h-3.5 opacity-55" />
+                    <ChevronRight className="w-4 h-4 text-[#34291F]/80 shrink-0" />
                   </button>
                 ))}
               </div>

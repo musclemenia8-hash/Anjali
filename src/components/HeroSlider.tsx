@@ -1,256 +1,229 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import type { HeroSlide } from '../types';
 
-const CROSSFADE_MS = 1100;
-const PRE_END_CROSSFADE_SEC = 0.95;
-const IMAGE_FALLBACK_DURATION_MS = 6000;
+interface HeroSliderProps {
+  slides?: HeroSlide[];
+  onNavigateDestination?: (destination: string) => void;
+}
 
-export const HeroSlider: React.FC = () => {
+const IMAGE_FALLBACK_MS = 6200;
+const VIDEO_MAX_HOLD_MS = 14000;
+
+export const HeroSlider: React.FC<HeroSliderProps> = ({
+  slides: propSlides,
+  onNavigateDestination: propNavigate,
+}) => {
   const { config, navigateByDestination } = useStore();
-  const slides = config.heroSlides;
-
+  const slides = propSlides ?? config.heroSlides;
+  const onNavigateDestination = propNavigate ?? navigateByDestination;
   const [activeIndex, setActiveIndex] = useState(0);
-  const [outgoingIndex, setOutgoingIndex] = useState<number | null>(null);
+  const [isInView, setIsInView] = useState(true);
+  const [videoReady, setVideoReady] = useState(false);
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const touchStartX = useRef<number | null>(null);
 
-  const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
-  const transitionLockedForRef = useRef<number | null>(null);
-  const cleanupTimerRef = useRef<number | null>(null);
+  const count = slides.length;
+  const safeIndex = count > 0 ? activeIndex % count : 0;
+  const activeSlide = slides[safeIndex];
 
-  const safeIndex = slides.length > 0 ? activeIndex % slides.length : 0;
+  const goNext = useCallback(() => {
+    setVideoReady(false);
+    setActiveIndex((prev) => (prev + 1) % Math.max(1, count));
+  }, [count]);
 
-  const goToSlide = useCallback(
-    (nextIdx: number) => {
-      if (slides.length <= 1) return;
-      const normalizedNext =
-        ((nextIdx % slides.length) + slides.length) % slides.length;
-      if (normalizedNext === safeIndex) return;
-
-      const prevIdx = safeIndex;
-      transitionLockedForRef.current = null;
-      setOutgoingIndex(prevIdx);
-      setActiveIndex(normalizedNext);
-
-      // Start the incoming video immediately so crossfade has zero black/blank frames
-      const nextVideo = videoRefs.current[normalizedNext];
-      if (nextVideo) {
-        try {
-          nextVideo.currentTime = 0;
-          const p = nextVideo.play();
-          if (p && typeof p.catch === 'function') p.catch(() => {});
-        } catch {
-          // Autoplay handled gracefully
-        }
-      }
-
-      // Keep outgoing video smoothly playing during the entire 1.1s crossfade, then pause & rewind
-      if (cleanupTimerRef.current) {
-        window.clearTimeout(cleanupTimerRef.current);
-      }
-      cleanupTimerRef.current = window.setTimeout(() => {
-        const oldVideo = videoRefs.current[prevIdx];
-        if (oldVideo && prevIdx !== normalizedNext) {
-          oldVideo.pause();
-          try {
-            oldVideo.currentTime = 0;
-          } catch {
-            // Ignore seek errors on unloaded media
-          }
-        }
-        setOutgoingIndex((curr) => (curr === prevIdx ? null : curr));
-      }, CROSSFADE_MS + 120);
-    },
-    [safeIndex, slides.length]
-  );
-
-  const handleNext = useCallback(() => {
-    goToSlide((safeIndex + 1) % Math.max(1, slides.length));
-  }, [goToSlide, safeIndex, slides.length]);
-
-  const handlePrev = useCallback(() => {
-    goToSlide(
-      (safeIndex - 1 + Math.max(1, slides.length)) % Math.max(1, slides.length)
+  const goPrev = useCallback(() => {
+    setVideoReady(false);
+    setActiveIndex(
+      (prev) => (prev - 1 + Math.max(1, count)) % Math.max(1, count)
     );
-  }, [goToSlide, safeIndex, slides.length]);
+  }, [count]);
 
-  // Ensure the active video plays smoothly on mount and slide changes
-  useEffect(() => {
-    if (slides.length === 0) return;
-    const currentSlide = slides[safeIndex];
-    const activeVideo = videoRefs.current[safeIndex];
-
-    if (currentSlide?.mediaType === 'video' && activeVideo) {
-      const p = activeVideo.play();
-      if (p && typeof p.catch === 'function') p.catch(() => {});
-    }
-
-    // Fallback timer if a slide is an image or if a browser blocks video playback
-    if (currentSlide?.mediaType !== 'video' && slides.length > 1) {
-      const timer = window.setTimeout(() => {
-        handleNext();
-      }, IMAGE_FALLBACK_DURATION_MS);
-      return () => window.clearTimeout(timer);
-    }
-  }, [safeIndex, slides, handleNext]);
-
-  // Cleanup crossfade timeout on unmount
-  useEffect(() => {
-    return () => {
-      if (cleanupTimerRef.current) {
-        window.clearTimeout(cleanupTimerRef.current);
-      }
-    };
+  const goTo = useCallback((idx: number) => {
+    setVideoReady(false);
+    setActiveIndex(idx);
   }, []);
 
-  if (slides.length === 0) return null;
-  const current = slides[safeIndex];
-  const nextPreloadIndex = (safeIndex + 1) % slides.length;
+  // Pause hero video automatically when scrolled out of viewport to keep page scrolling buttery smooth
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        setIsInView(Boolean(entry?.isIntersecting));
+      },
+      { threshold: 0.12 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  // Play ONLY the single active video when in view; pause immediately when scrolled past
+  useEffect(() => {
+    const vid = videoRef.current;
+    if (!vid) return;
+
+    if (!isInView) {
+      vid.pause();
+      return;
+    }
+
+    vid.muted = true;
+    vid.currentTime = 0;
+    const playPromise = vid.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {
+        // Autoplay fallback: WebP poster image remains crisp and visible
+      });
+    }
+  }, [safeIndex, isInView]);
+
+  // Safety auto-advance timer (handles image slides or stalled video streams)
+  useEffect(() => {
+    if (count <= 1 || !isInView) return;
+    const isVideoSlide =
+      activeSlide?.mediaType === 'video' && Boolean(activeSlide.videoUrl);
+    const delay = isVideoSlide ? VIDEO_MAX_HOLD_MS : IMAGE_FALLBACK_MS;
+    const timer = window.setTimeout(goNext, delay);
+    return () => window.clearTimeout(timer);
+  }, [safeIndex, count, activeSlide, isInView, goNext]);
+
+  if (!activeSlide) return null;
+
+  const isVideo =
+    activeSlide.mediaType === 'video' && Boolean(activeSlide.videoUrl);
+  const posterSrc = activeSlide.posterWebpUrl || activeSlide.imageUrl;
+  const focusY = activeSlide.subjectFocusY ?? 40;
 
   return (
     <section
-      aria-label="ANJALI JEWELS Featured Video Showcase"
-      className="relative w-full overflow-hidden bg-[#1B100A]"
+      ref={sectionRef}
+      aria-label="Featured ANJALI JEWELS Video Showcase"
+      className="relative w-full overflow-hidden border-b border-[#B89A62]/45 bg-[#2A2018]"
+      onTouchStart={(e) => {
+        touchStartX.current = e.touches[0]?.clientX ?? null;
+      }}
+      onTouchEnd={(e) => {
+        if (touchStartX.current === null) return;
+        const delta = (e.changedTouches[0]?.clientX ?? 0) - touchStartX.current;
+        if (Math.abs(delta) > 45) {
+          if (delta < 0) goNext();
+          else goPrev();
+        }
+        touchStartX.current = null;
+      }}
     >
-      {/* Full-Bleed Edge-to-Edge 4-Video Hero Stage with Silky-Smooth 1.1s Soft Crossfades */}
-      <div className="relative w-full h-[500px] sm:h-[580px] md:h-[640px] lg:h-[700px] overflow-hidden bg-[#1B100A]">
-        {slides.map((slide, idx) => {
-          const isActive = idx === safeIndex;
-          const isOutgoing = idx === outgoingIndex;
-          const isPreload = idx === nextPreloadIndex;
-          const slideFocusY = slide.subjectFocusY ?? 40;
-          const isVideo = slide.mediaType === 'video' && Boolean(slide.videoUrl);
-
-          return (
-            <div
-              key={slide.id}
-              aria-hidden={!isActive}
-              className={`absolute inset-0 w-full h-full transition-opacity duration-[1100ms] ease-in-out will-change-[opacity] ${
-                isActive
-                  ? 'opacity-100 z-10'
-                  : isOutgoing
-                    ? 'opacity-100 z-[5] pointer-events-none'
-                    : 'opacity-0 z-0 pointer-events-none'
-              }`}
-            >
-              {isVideo ? (
-                <video
-                  ref={(el) => {
-                    videoRefs.current[idx] = el;
-                  }}
-                  src={slide.videoUrl}
-                  poster={slide.imageUrl || undefined}
-                  autoPlay={idx === 0}
-                  muted
-                  playsInline
-                  preload={isActive || isPreload ? 'auto' : 'metadata'}
-                  style={{ objectPosition: `50% ${slideFocusY}%` }}
-                  className="absolute inset-0 w-full h-full object-cover"
-                  onTimeUpdate={(e) => {
-                    if (idx !== safeIndex || slides.length <= 1) return;
-                    const vid = e.currentTarget;
-                    if (
-                      Number.isFinite(vid.duration) &&
-                      vid.duration > 1.5 &&
-                      vid.duration - vid.currentTime <= PRE_END_CROSSFADE_SEC &&
-                      transitionLockedForRef.current !== idx
-                    ) {
-                      transitionLockedForRef.current = idx;
-                      handleNext();
-                    }
-                  }}
-                  onEnded={() => {
-                    if (idx !== safeIndex || slides.length <= 1) return;
-                    if (transitionLockedForRef.current !== idx) {
-                      transitionLockedForRef.current = idx;
-                      handleNext();
-                    }
-                  }}
-                />
-              ) : (
-                <img
-                  src={slide.imageUrl}
-                  alt={slide.title}
-                  loading={idx === 0 ? 'eager' : 'lazy'}
-                  style={{ objectPosition: `50% ${slideFocusY}%` }}
-                  className="absolute inset-0 w-full h-full object-cover"
-                />
-              )}
-            </div>
-          );
-        })}
-
-        {/* Measured Luxury Contrast Scrim for Crisp Headline & Dark Maroon CTA Visibility */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 z-20 pointer-events-none bg-gradient-to-t from-[#190C0E]/88 via-[#190C0E]/32 to-[#190C0E]/16 md:bg-gradient-to-r md:from-[#190C0E]/78 md:via-[#190C0E]/28 md:to-[#190C0E]/8"
+      {/* 1. UNOBSTRUCTED FULL-CLARITY HERO VIDEO STAGE (Zero text overlay or heavy dark scrim!) */}
+      <div className="relative w-full h-[54vh] min-h-[340px] max-h-[600px] sm:h-[62vh] sm:max-h-[660px] lg:h-[68vh] lg:max-h-[700px] bg-[#241B14] overflow-hidden">
+        {/* Instant WebP Poster Backdrop for immediate First Contentful Paint */}
+        <img
+          src={posterSrc}
+          alt={activeSlide.title}
+          fetchPriority={safeIndex === 0 ? 'high' : 'auto'}
+          decoding="async"
+          style={{ objectPosition: `50% ${focusY}%` }}
+          className="absolute inset-0 w-full h-full object-cover"
         />
 
-        {/* Editorial Content Overlay */}
-        <div className="relative z-30 h-full max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 pb-12 sm:pb-14 md:pb-16 flex flex-col justify-end md:justify-center">
-          <div
-            key={current.id}
-            className="max-w-2xl text-center md:text-left mx-auto md:mx-0 transition-opacity duration-700 ease-in-out"
+        {/* Single Active Lightweight WebM + Fast-Start MP4 Video (Never decodes multiple videos at once) */}
+        {isVideo && (
+          <video
+            key={activeSlide.id}
+            ref={videoRef}
+            poster={posterSrc}
+            autoPlay
+            muted
+            playsInline
+            preload={safeIndex === 0 ? 'auto' : 'metadata'}
+            onCanPlay={() => setVideoReady(true)}
+            onEnded={goNext}
+            onError={goNext}
+            style={{ objectPosition: `50% ${focusY}%` }}
+            className={`relative z-10 w-full h-full object-cover transition-opacity duration-300 ${
+              videoReady ? 'opacity-100' : 'opacity-0'
+            }`}
           >
-            <p className="text-xs sm:text-[13px] font-bold tracking-[0.26em] uppercase text-[#F5D9B5] mb-2.5 drop-shadow-sm">
-              {current.eyebrow}
-            </p>
-            <h2 className="font-serif text-[32px] sm:text-[46px] lg:text-[58px] font-bold text-[#FFFBF4] leading-[1.06] tracking-tight drop-shadow-[0_3px_14px_rgba(0,0,0,0.45)]">
-              {current.title}
-            </h2>
-            <p className="mt-3.5 text-sm sm:text-base font-medium text-[#F5ECE0]/95 leading-relaxed max-w-xl mx-auto md:mx-0 drop-shadow-[0_1px_6px_rgba(0,0,0,0.4)]">
-              {current.subtitle}
-            </p>
+            {activeSlide.videoWebmUrl && (
+              <source src={activeSlide.videoWebmUrl} type="video/webm" />
+            )}
+            <source src={activeSlide.videoUrl} type="video/mp4" />
+          </video>
+        )}
 
-            <div className="mt-6 sm:mt-8 flex flex-wrap items-center justify-center md:justify-start gap-3.5">
-              <button
-                type="button"
-                onClick={() => navigateByDestination(current.destination)}
-                className="btn-maroon px-8 sm:px-9 py-3.5 text-xs sm:text-[13px] font-bold tracking-[0.2em] uppercase rounded-[6px] cursor-pointer whitespace-nowrap"
-              >
-                {current.ctaLabel}
-              </button>
+        {/* Minimal Edge Arrow Controls (Unobtrusive, never blocks centre jewellery) */}
+        {count > 1 && (
+          <>
+            <button
+              type="button"
+              onClick={goPrev}
+              aria-label="Previous showcase video"
+              className="absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 z-20 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#34291F]/65 border border-[#B89A62]/70 text-[#F3E9D9] hover:bg-[#34291F] flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+            <button
+              type="button"
+              onClick={goNext}
+              aria-label="Next showcase video"
+              className="absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 z-20 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#34291F]/65 border border-[#B89A62]/70 text-[#F3E9D9] hover:bg-[#34291F] flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
+          </>
+        )}
+      </div>
 
-              {slides.length > 1 && (
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handlePrev}
-                    aria-label="Previous showcase video"
-                    className="w-11 h-11 rounded-[6px] bg-[#190C0E]/60 hover:bg-[#5E1928] border border-[#F5D9B5]/55 text-[#FFFBF4] flex items-center justify-center backdrop-blur-[2px] transition-colors cursor-pointer"
-                  >
-                    <ChevronLeft className="w-5 h-5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleNext}
-                    aria-label="Next showcase video"
-                    className="w-11 h-11 rounded-[6px] bg-[#190C0E]/60 hover:bg-[#5E1928] border border-[#F5D9B5]/55 text-[#FFFBF4] flex items-center justify-center backdrop-blur-[2px] transition-colors cursor-pointer"
-                  >
-                    <ChevronRight className="w-5 h-5" />
-                  </button>
-                </div>
-              )}
-            </div>
+      {/* 2. EDITORIAL BANNER TEXT & CONTROLS CLEANLY BELOW THE VIDEO */}
+      <div className="w-full bg-[#EFE4D1] border-t border-[#B89A62]/45">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 flex flex-col md:flex-row md:items-center md:justify-between gap-4 sm:gap-6">
+          <div className="max-w-2xl space-y-1.5">
+            <p className="text-[11px] font-bold tracking-[0.28em] uppercase text-[#5E1928]">
+              {activeSlide.eyebrow}
+            </p>
+            <h1 className="font-serif text-[26px] sm:text-[34px] lg:text-[40px] font-semibold text-[#1E120B] leading-[1.12]">
+              {activeSlide.title}
+            </h1>
+            <p className="text-[13.5px] sm:text-[15px] text-[#3D251C]/90 leading-relaxed">
+              {activeSlide.subtitle}
+            </p>
           </div>
 
-          {/* 4-Video Slide Indicator Dots */}
-          {slides.length > 1 && (
-            <div className="absolute bottom-5 inset-x-0 flex items-center justify-center gap-2.5">
-              {slides.map((slide, idx) => (
-                <button
-                  key={slide.id}
-                  type="button"
-                  onClick={() => goToSlide(idx)}
-                  aria-label={`Play showcase video ${idx + 1}: ${slide.title}`}
-                  className={`h-2 rounded-full transition-all duration-500 cursor-pointer ${
-                    idx === safeIndex
-                      ? 'w-9 bg-[#F5D9B5]'
-                      : 'w-2.5 bg-white/45 hover:bg-white/80'
-                  }`}
-                />
-              ))}
-            </div>
-          )}
+          <div className="flex flex-wrap items-center justify-between md:justify-end gap-4 shrink-0">
+            <button
+              type="button"
+              onClick={() => onNavigateDestination(activeSlide.destination)}
+              className="btn-dusty-rose px-6 sm:px-7 py-3 text-[11px] sm:text-xs font-semibold tracking-[0.2em] uppercase rounded-[6px] cursor-pointer"
+            >
+              {activeSlide.ctaLabel}
+            </button>
+
+            {count > 1 && (
+              <div
+                className="flex items-center gap-2"
+                role="tablist"
+                aria-label="Hero video slides"
+              >
+                {slides.map((slide, idx) => (
+                  <button
+                    key={slide.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={idx === safeIndex}
+                    aria-label={`View showcase video ${idx + 1}: ${slide.title}`}
+                    onClick={() => goTo(idx)}
+                    className={`h-2 rounded-full transition-all cursor-pointer ${
+                      idx === safeIndex
+                        ? 'w-7 bg-[#34291F]'
+                        : 'w-2 bg-[#34291F]/35 hover:bg-[#34291F]/65'
+                    }`}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </section>

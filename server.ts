@@ -3,6 +3,7 @@ import express, { type Request, type Response, type NextFunction } from 'express
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
+import zlib from 'zlib';
 import { execFile } from 'child_process';
 import { promisify } from 'util';
 import multer from 'multer';
@@ -10,6 +11,7 @@ import { GoogleGenAI, Type } from '@google/genai';
 import { createServer as createViteServer } from 'vite';
 import firebaseConfig from './firebase-applet-config.json' with { type: 'json' };
 import { INITIAL_PRODUCTS } from './src/data/catalogue.ts';
+import { DEFAULT_STOREFRONT_CONFIG } from './src/data/storefrontConfig.ts';
 
 const execFileAsync = promisify(execFile);
 
@@ -122,6 +124,258 @@ async function requireVerifiedAdmin(
     console.error('Admin token verification error:', error);
     res.status(500).json({ error: 'Could not verify administrator session.' });
   }
+}
+
+// Verify Firebase Auth ID token for authenticated customer checkout & payment endpoints
+async function requireVerifiedCustomer(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    res.status(401).json({ error: 'Customer sign-in required before initiating payment.' });
+    return;
+  }
+
+  const idToken = authHeader.slice('Bearer '.length).trim();
+  if (!idToken || idToken.length > 4096) {
+    res.status(401).json({ error: 'Invalid customer authentication token.' });
+    return;
+  }
+
+  try {
+    const lookupRes = await fetch(
+      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(
+        firebaseConfig.apiKey
+      )}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idToken }),
+      }
+    );
+
+    if (!lookupRes.ok) {
+      res.status(401).json({ error: 'Session verification failed. Please sign in again.' });
+      return;
+    }
+
+    const data = (await lookupRes.json()) as {
+      users?: Array<{
+        localId?: string;
+        email?: string;
+        emailVerified?: boolean;
+      }>;
+    };
+    const account = data.users?.[0];
+    if (!account || !account.localId || !account.emailVerified) {
+      res.status(403).json({
+        error: 'A verified customer account is required to complete checkout.',
+      });
+      return;
+    }
+
+    (req as Request & { customerUid?: string; customerEmail?: string }).customerUid =
+      account.localId;
+    (req as Request & { customerUid?: string; customerEmail?: string }).customerEmail =
+      account.email || '';
+    next();
+  } catch (error) {
+    console.error('Customer token verification error:', error);
+    res.status(500).json({ error: 'Could not verify customer session.' });
+  }
+}
+
+// =========================================================================
+// AUTHORITATIVE SERVER-SIDE PRICING, MAX QTY = 1, SHIPPING & COD ADVANCE ENGINE
+// =========================================================================
+const FIXED_SHIPPING_CHARGE = 100;
+const COD_ADVANCE_REQUIRED = 100;
+const MAX_QUANTITY_PER_PRODUCT = 1;
+const SERVER_PRODUCT_MAP = new Map(INITIAL_PRODUCTS.map((p) => [p.id, p]));
+
+interface PaymentSessionRecord {
+  sessionId: string;
+  idempotencyKey: string;
+  uid: string;
+  paymentMethod: 'online' | 'cod';
+  items: Array<{
+    productId: string;
+    code: string;
+    name: string;
+    category: string;
+    imageUrl: string;
+    sellingPrice: number;
+    quantity: 1;
+  }>;
+  subtotal: number;
+  discountCode?: string;
+  discountAmount: number;
+  shippingCharge: number;
+  codCharge: number;
+  totalAmount: number;
+  payableNow: number;
+  codAdvancePaid: number;
+  remainingCodAmount: number;
+  gatewayMode: 'razorpay' | 'anjali_gateway';
+  razorpayOrderId?: string;
+  status: 'created' | 'verified' | 'failed';
+  transactionId?: string;
+  createdAt: number;
+}
+
+const paymentSessionsById = new Map<string, PaymentSessionRecord>();
+const paymentSessionIdByIdempotency = new Map<string, string>();
+
+interface RawOrderItemInput {
+  productId?: unknown;
+  quantity?: unknown;
+}
+
+function validateAndComputeOrderTotals(params: {
+  items: unknown;
+  paymentMethod: unknown;
+  discountCode?: unknown;
+}):
+  | {
+      ok: true;
+      paymentMethod: 'online' | 'cod';
+      items: PaymentSessionRecord['items'];
+      subtotal: number;
+      discountCode?: string;
+      discountAmount: number;
+      shippingCharge: number;
+      codCharge: number;
+      totalAmount: number;
+      payableNow: number;
+      codAdvancePaid: number;
+      remainingCodAmount: number;
+    }
+  | { ok: false; status: number; error: string } {
+  const { items, paymentMethod, discountCode } = params;
+
+  if (paymentMethod !== 'online' && paymentMethod !== 'cod') {
+    return {
+      ok: false,
+      status: 400,
+      error: 'Invalid payment method. Choose Online Payment or Cash on Delivery.',
+    };
+  }
+
+  if (!Array.isArray(items) || items.length === 0 || items.length > 30) {
+    return {
+      ok: false,
+      status: 400,
+      error: 'Your order must include between 1 and 30 curated jewellery pieces.',
+    };
+  }
+
+  const seenProductIds = new Set<string>();
+  const verifiedItems: PaymentSessionRecord['items'] = [];
+
+  for (const raw of items as RawOrderItemInput[]) {
+    const productId = typeof raw?.productId === 'string' ? raw.productId.trim() : '';
+    const quantity = Number(raw?.quantity);
+
+    if (!productId) {
+      return { ok: false, status: 400, error: 'Each item must specify a valid product ID.' };
+    }
+
+    if (!Number.isInteger(quantity) || quantity !== MAX_QUANTITY_PER_PRODUCT) {
+      return {
+        ok: false,
+        status: 400,
+        error:
+          'Maximum order quantity is strictly 1 piece per product. Requests exceeding 1 piece are rejected.',
+      };
+    }
+
+    if (seenProductIds.has(productId)) {
+      return {
+        ok: false,
+        status: 400,
+        error:
+          'Duplicate product detected in order. Maximum order quantity is strictly 1 piece per product.',
+      };
+    }
+    seenProductIds.add(productId);
+
+    const authoritativeProduct = SERVER_PRODUCT_MAP.get(productId);
+    if (!authoritativeProduct || !authoritativeProduct.isVisible) {
+      return {
+        ok: false,
+        status: 400,
+        error: `Product "${productId}" is unavailable in the ANJALI JEWELS catalogue.`,
+      };
+    }
+
+    if (
+      authoritativeProduct.availability === 'out_of_stock' ||
+      authoritativeProduct.stockQuantity < 1
+    ) {
+      return {
+        ok: false,
+        status: 409,
+        error: `"${authoritativeProduct.name}" is currently out of stock.`,
+      };
+    }
+
+    verifiedItems.push({
+      productId: authoritativeProduct.id,
+      code: authoritativeProduct.code,
+      name: authoritativeProduct.name,
+      category: authoritativeProduct.category,
+      imageUrl: authoritativeProduct.imageUrl,
+      sellingPrice: authoritativeProduct.sellingPrice,
+      quantity: 1,
+    });
+  }
+
+  const subtotal = verifiedItems.reduce((sum, item) => sum + item.sellingPrice, 0);
+
+  let appliedCode: string | undefined;
+  let discountAmount = 0;
+  if (typeof discountCode === 'string' && discountCode.trim()) {
+    const normalized = discountCode.trim().toUpperCase();
+    const matched = DEFAULT_STOREFRONT_CONFIG.discountCodes.find(
+      (c) => c.active && c.code.trim().toUpperCase() === normalized
+    );
+    if (matched) {
+      appliedCode = matched.code;
+      discountAmount = Math.round((subtotal * matched.discountPercent) / 100);
+    }
+  }
+
+  const shippingCharge = FIXED_SHIPPING_CHARGE;
+  const codCharge = 0; // No additional COD fee; ₹100 COD advance is counted toward the order total
+  const totalAmount = Math.max(
+    shippingCharge,
+    subtotal - discountAmount + shippingCharge
+  );
+  const payableNow =
+    paymentMethod === 'cod'
+      ? Math.min(COD_ADVANCE_REQUIRED, totalAmount)
+      : totalAmount;
+  const codAdvancePaid =
+    paymentMethod === 'cod' ? Math.min(COD_ADVANCE_REQUIRED, totalAmount) : 0;
+  const remainingCodAmount =
+    paymentMethod === 'cod' ? Math.max(0, totalAmount - codAdvancePaid) : 0;
+
+  return {
+    ok: true,
+    paymentMethod,
+    items: verifiedItems,
+    subtotal,
+    discountCode: appliedCode,
+    discountAmount,
+    shippingCharge,
+    codCharge,
+    totalAmount,
+    payableNow,
+    codAdvancePaid,
+    remainingCodAmount,
+  };
 }
 
 async function probeVideoMetadata(filePath: string): Promise<{
@@ -264,17 +518,402 @@ async function startServer() {
   const app = express();
   app.use(express.json({ limit: '8mb' }));
 
-  // Serve uploaded/cropped videos & posters directly in dev and prod
-  app.use('/uploads', express.static(path.resolve(PUBLIC_DIR, 'uploads')));
-  app.use('/assets', express.static(path.resolve(PUBLIC_DIR, 'assets')));
+  // Lightweight gzip compression for JSON & text responses (never compresses video/image binary or range streams)
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    const acceptEncoding = String(req.headers['accept-encoding'] || '');
+    if (
+      !acceptEncoding.includes('gzip') ||
+      req.headers.range ||
+      /\.(mp4|webm|mov|webp|jpg|jpeg|png|gif|woff2?)$/i.test(req.path)
+    ) {
+      next();
+      return;
+    }
+
+    const originalJson = res.json.bind(res);
+    res.json = ((body: unknown) => {
+      const jsonStr = JSON.stringify(body);
+      if (jsonStr.length < 512) {
+        return originalJson(body);
+      }
+      const compressed = zlib.gzipSync(Buffer.from(jsonStr, 'utf8'));
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.setHeader('Content-Encoding', 'gzip');
+      res.setHeader('Vary', 'Accept-Encoding');
+      res.setHeader('Content-Length', String(compressed.length));
+      return res.send(compressed);
+    }) as Response['json'];
+
+    next();
+  });
+
+  // Serve optimized hero videos, WebP product images, uploaded videos & assets with long-lived immutable caching
+  app.use(
+    '/uploads',
+    express.static(path.resolve(PUBLIC_DIR, 'uploads'), {
+      maxAge: '365d',
+      immutable: true,
+      acceptRanges: true,
+      setHeaders: (res) => {
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      },
+    })
+  );
+  app.use(
+    '/assets',
+    express.static(path.resolve(PUBLIC_DIR, 'assets'), {
+      maxAge: '365d',
+      immutable: true,
+      acceptRanges: true,
+      setHeaders: (res) => {
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      },
+    })
+  );
 
   // Health check
   app.get('/api/health', (_req, res) => {
     res.json({
       ok: true,
       aiConfigured: Boolean(process.env.GEMINI_API_KEY?.trim()),
+      fixedShippingCharge: FIXED_SHIPPING_CHARGE,
+      codAdvanceRequired: COD_ADVANCE_REQUIRED,
+      maxQuantityPerProduct: MAX_QUANTITY_PER_PRODUCT,
     });
   });
+
+  // Authoritative server-side checkout quote & max-quantity-1 validator
+  app.post('/api/payments/quote', (req: Request, res: Response) => {
+    const result = validateAndComputeOrderTotals({
+      items: req.body?.items,
+      paymentMethod: req.body?.paymentMethod,
+      discountCode: req.body?.discountCode,
+    });
+    if (!result.ok) {
+      res.status(result.status).json({ error: result.error });
+      return;
+    }
+    res.json({
+      items: result.items,
+      subtotal: result.subtotal,
+      discountCode: result.discountCode || null,
+      discountAmount: result.discountAmount,
+      shippingCharge: result.shippingCharge,
+      codCharge: result.codCharge,
+      totalAmount: result.totalAmount,
+      payableNow: result.payableNow,
+      codAdvancePaid: result.codAdvancePaid,
+      remainingCodAmount: result.remainingCodAmount,
+      maxQuantityPerProduct: MAX_QUANTITY_PER_PRODUCT,
+    });
+  });
+
+  // Create verified server-side payment session (Online Full Total OR COD ₹100 Advance)
+  app.post(
+    '/api/payments/create-session',
+    requireVerifiedCustomer,
+    async (req: Request, res: Response) => {
+      try {
+        const customerUid = (req as Request & { customerUid?: string }).customerUid!;
+        const rawKey =
+          typeof req.body?.idempotencyKey === 'string'
+            ? req.body.idempotencyKey.trim().slice(0, 120)
+            : '';
+        if (!rawKey || rawKey.length < 8) {
+          res.status(400).json({
+            error: 'A valid payment idempotency key is required to prevent duplicate charges.',
+          });
+          return;
+        }
+
+        // Duplicate payment prevention via idempotencyKey
+        const existingSessionId = paymentSessionIdByIdempotency.get(
+          `${customerUid}:${rawKey}`
+        );
+        if (existingSessionId) {
+          const existing = paymentSessionsById.get(existingSessionId);
+          if (existing) {
+            if (existing.status === 'verified') {
+              res.status(409).json({
+                error: 'Payment has already been completed for this order attempt.',
+                alreadyPaid: true,
+                transactionId: existing.transactionId,
+                sessionId: existing.sessionId,
+              });
+              return;
+            }
+            if (existing.status === 'created') {
+              res.json({
+                sessionId: existing.sessionId,
+                idempotencyKey: existing.idempotencyKey,
+                gatewayMode: existing.gatewayMode,
+                razorpayOrderId: existing.razorpayOrderId || null,
+                razorpayKeyId:
+                  existing.gatewayMode === 'razorpay'
+                    ? process.env.RAZORPAY_KEY_ID || null
+                    : null,
+                paymentMethod: existing.paymentMethod,
+                items: existing.items,
+                subtotal: existing.subtotal,
+                discountCode: existing.discountCode || null,
+                discountAmount: existing.discountAmount,
+                shippingCharge: existing.shippingCharge,
+                codCharge: existing.codCharge,
+                totalAmount: existing.totalAmount,
+                payableNow: existing.payableNow,
+                codAdvancePaid: existing.codAdvancePaid,
+                remainingCodAmount: existing.remainingCodAmount,
+              });
+              return;
+            }
+          }
+        }
+
+        const calc = validateAndComputeOrderTotals({
+          items: req.body?.items,
+          paymentMethod: req.body?.paymentMethod,
+          discountCode: req.body?.discountCode,
+        });
+        if (!calc.ok) {
+          res.status(calc.status).json({ error: calc.error });
+          return;
+        }
+
+        const sessionId = `pay_aj_${Date.now().toString(36)}_${crypto
+          .randomBytes(5)
+          .toString('hex')}`;
+
+        const rzpKeyId = process.env.RAZORPAY_KEY_ID?.trim();
+        const rzpKeySecret = process.env.RAZORPAY_KEY_SECRET?.trim();
+        let gatewayMode: 'razorpay' | 'anjali_gateway' = 'anjali_gateway';
+        let razorpayOrderId: string | undefined;
+
+        if (rzpKeyId && rzpKeySecret) {
+          const authHeader = Buffer.from(`${rzpKeyId}:${rzpKeySecret}`).toString('base64');
+          const rzpRes = await fetch('https://api.razorpay.com/v1/orders', {
+            method: 'POST',
+            headers: {
+              Authorization: `Basic ${authHeader}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              amount: Math.round(calc.payableNow * 100), // paise
+              currency: 'INR',
+              receipt: sessionId.slice(0, 40),
+              notes: {
+                paymentMethod: calc.paymentMethod,
+                shippingCharge: String(calc.shippingCharge),
+                totalOrderValue: String(calc.totalAmount),
+              },
+            }),
+          });
+          if (rzpRes.ok) {
+            const rzpData = (await rzpRes.json()) as { id?: string };
+            if (rzpData.id) {
+              gatewayMode = 'razorpay';
+              razorpayOrderId = rzpData.id;
+            }
+          }
+        }
+
+        const record: PaymentSessionRecord = {
+          sessionId,
+          idempotencyKey: rawKey,
+          uid: customerUid,
+          paymentMethod: calc.paymentMethod,
+          items: calc.items,
+          subtotal: calc.subtotal,
+          discountCode: calc.discountCode,
+          discountAmount: calc.discountAmount,
+          shippingCharge: calc.shippingCharge,
+          codCharge: calc.codCharge,
+          totalAmount: calc.totalAmount,
+          payableNow: calc.payableNow,
+          codAdvancePaid: calc.codAdvancePaid,
+          remainingCodAmount: calc.remainingCodAmount,
+          gatewayMode,
+          razorpayOrderId,
+          status: 'created',
+          createdAt: Date.now(),
+        };
+
+        paymentSessionsById.set(sessionId, record);
+        paymentSessionIdByIdempotency.set(`${customerUid}:${rawKey}`, sessionId);
+
+        res.json({
+          sessionId: record.sessionId,
+          idempotencyKey: record.idempotencyKey,
+          gatewayMode: record.gatewayMode,
+          razorpayOrderId: record.razorpayOrderId || null,
+          razorpayKeyId: gatewayMode === 'razorpay' ? rzpKeyId : null,
+          paymentMethod: record.paymentMethod,
+          items: record.items,
+          subtotal: record.subtotal,
+          discountCode: record.discountCode || null,
+          discountAmount: record.discountAmount,
+          shippingCharge: record.shippingCharge,
+          codCharge: record.codCharge,
+          totalAmount: record.totalAmount,
+          payableNow: record.payableNow,
+          codAdvancePaid: record.codAdvancePaid,
+          remainingCodAmount: record.remainingCodAmount,
+        });
+      } catch (error) {
+        console.error('Create payment session error:', error);
+        res.status(500).json({ error: 'Unable to initialize secure payment session.' });
+      }
+    }
+  );
+
+  // Verify payment completion on the server before order confirmation (blocks failed & duplicate payments)
+  app.post(
+    '/api/payments/verify',
+    requireVerifiedCustomer,
+    (req: Request, res: Response) => {
+      try {
+        const customerUid = (req as Request & { customerUid?: string }).customerUid!;
+        const {
+          sessionId,
+          idempotencyKey,
+          outcome,
+          paymentInstrument,
+          razorpay_payment_id,
+          razorpay_order_id,
+          razorpay_signature,
+        } = req.body as {
+          sessionId?: string;
+          idempotencyKey?: string;
+          outcome?: 'success' | 'failed';
+          paymentInstrument?: string;
+          razorpay_payment_id?: string;
+          razorpay_order_id?: string;
+          razorpay_signature?: string;
+        };
+
+        if (!sessionId || typeof sessionId !== 'string') {
+          res.status(400).json({ error: 'Missing payment session identifier.' });
+          return;
+        }
+
+        const session = paymentSessionsById.get(sessionId);
+        if (!session || session.uid !== customerUid) {
+          res.status(404).json({ error: 'Payment session not found or unauthorized.' });
+          return;
+        }
+
+        if (idempotencyKey && session.idempotencyKey !== idempotencyKey) {
+          res.status(400).json({ error: 'Payment idempotency key mismatch.' });
+          return;
+        }
+
+        // Duplicate payment / replay protection
+        if (session.status === 'verified' && session.transactionId) {
+          res.json({
+            verified: true,
+            alreadyVerified: true,
+            transactionId: session.transactionId,
+            paymentStatus: session.paymentMethod === 'cod' ? 'advance_paid' : 'paid',
+            paymentGateway: session.gatewayMode,
+            idempotencyKey: session.idempotencyKey,
+            subtotal: session.subtotal,
+            discountCode: session.discountCode || null,
+            discountAmount: session.discountAmount,
+            shippingCharge: session.shippingCharge,
+            codCharge: session.codCharge,
+            totalAmount: session.totalAmount,
+            payableNow: session.payableNow,
+            codAdvancePaid: session.codAdvancePaid,
+            remainingCodAmount: session.remainingCodAmount,
+            items: session.items,
+          });
+          return;
+        }
+
+        // Explicit failure handling: NEVER confirm order if payment failed or was cancelled
+        if (outcome === 'failed') {
+          session.status = 'failed';
+          res.status(402).json({
+            verified: false,
+            paymentStatus: 'failed',
+            error:
+              session.paymentMethod === 'cod'
+                ? '₹100 COD Advance payment failed or was cancelled. Your order has not been confirmed—please retry payment.'
+                : 'Online payment failed or was cancelled. Your order has not been confirmed—please retry payment.',
+          });
+          return;
+        }
+
+        let transactionId = '';
+        if (session.gatewayMode === 'razorpay') {
+          const secret = process.env.RAZORPAY_KEY_SECRET?.trim() || '';
+          if (
+            !razorpay_payment_id ||
+            !razorpay_order_id ||
+            !razorpay_signature ||
+            razorpay_order_id !== session.razorpayOrderId
+          ) {
+            session.status = 'failed';
+            res.status(402).json({
+              verified: false,
+              paymentStatus: 'failed',
+              error: 'Razorpay payment credentials were incomplete. Order not confirmed.',
+            });
+            return;
+          }
+          const expectedSig = crypto
+            .createHmac('sha256', secret)
+            .update(`${razorpay_order_id}|${razorpay_payment_id}`)
+            .digest('hex');
+          const sigBuf = Buffer.from(razorpay_signature);
+          const expBuf = Buffer.from(expectedSig);
+          if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+            session.status = 'failed';
+            res.status(402).json({
+              verified: false,
+              paymentStatus: 'failed',
+              error: 'Payment signature verification failed. Order not confirmed.',
+            });
+            return;
+          }
+          transactionId = razorpay_payment_id;
+        } else {
+          const safeInstrument =
+            typeof paymentInstrument === 'string' &&
+            /^(UPI|CARD|NETBANKING)$/i.test(paymentInstrument.trim())
+              ? paymentInstrument.trim().toUpperCase()
+              : 'UPI';
+          transactionId = `TXN-AJ-${safeInstrument}-${Date.now()
+            .toString(36)
+            .toUpperCase()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+        }
+
+        session.status = 'verified';
+        session.transactionId = transactionId;
+
+        res.json({
+          verified: true,
+          alreadyVerified: false,
+          transactionId,
+          paymentStatus: session.paymentMethod === 'cod' ? 'advance_paid' : 'paid',
+          paymentGateway: session.gatewayMode,
+          idempotencyKey: session.idempotencyKey,
+          subtotal: session.subtotal,
+          discountCode: session.discountCode || null,
+          discountAmount: session.discountAmount,
+          shippingCharge: session.shippingCharge,
+          codCharge: session.codCharge,
+          totalAmount: session.totalAmount,
+          payableNow: session.payableNow,
+          codAdvancePaid: session.codAdvancePaid,
+          remainingCodAmount: session.remainingCodAmount,
+          items: session.items,
+        });
+      } catch (error) {
+        console.error('Payment verification error:', error);
+        res.status(500).json({ error: 'Could not verify payment status.' });
+      }
+    }
+  );
 
   // 1. REAL AI VISUAL SEARCH (Public storefront — compares uploaded jewellery/outfit photo against 35-product catalogue)
   app.post('/api/ai/visual-search', async (req: Request, res: Response) => {

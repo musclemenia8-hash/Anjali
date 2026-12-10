@@ -29,7 +29,6 @@
 
 @layer base {
   html {
-    scroll-behavior: smooth;
     background-color: #EFE6D8;
     color: #1E120B;
     font-family: var(--font-sans);
@@ -38,13 +37,18 @@
   body {
     background-color: #EFE6D8;
     color: #1E120B;
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   h1, h2, h3, h4, .font-serif {
     font-family: var(--font-serif);
     text-wrap: balance;
   }
+}
+
+.perf-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 560px;
 }
 
 /* Premium Luxury Light Beige Canvas with Subtle Satin Shine */

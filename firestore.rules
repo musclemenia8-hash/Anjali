@@ -103,6 +103,7 @@ service cloud.firestore {
           'houseFlat', 'streetLocality', 'landmark', 'city', 'state', 'pinCode',
           'deliveryInstructions', 'items', 'subtotal', 'shippingCharge', 'codCharge',
           'discountCode', 'discountAmount', 'totalAmount',
+          'codAdvancePaid', 'remainingCodAmount', 'transactionId', 'idempotencyKey', 'paymentGateway',
           'paymentMethod', 'paymentStatus', 'orderStatus',
           'cancellationRequested', 'cancellationReason', 'createdAt', 'updatedAt'
         ]) &&
@@ -119,14 +120,20 @@ service cloud.firestore {
         data.pinCode is string && data.pinCode.size() == 6 && data.pinCode.matches('^[0-9]{6}$') &&
         (!('deliveryInstructions' in data) || (data.deliveryInstructions is string && data.deliveryInstructions.size() <= 400)) &&
         data.items is list && data.items.size() >= 1 && data.items.size() <= 30 && data.items[0] is map &&
+        data.items[0].quantity == 1 &&
         data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 5000000 &&
-        data.shippingCharge is number && data.shippingCharge >= 0 && data.shippingCharge <= 10000 &&
-        data.codCharge is number && (data.codCharge == 0 || data.codCharge == 100) &&
+        data.shippingCharge is number && data.shippingCharge == 100 &&
+        data.codCharge is number && data.codCharge == 0 &&
         (!('discountCode' in data) || (data.discountCode is string && data.discountCode.size() <= 40)) &&
         data.discountAmount is number && data.discountAmount >= 0 && data.discountAmount <= 2500000 &&
-        data.totalAmount is number && data.totalAmount >= 0 && data.totalAmount <= 5000000 &&
+        data.totalAmount is number && data.totalAmount >= 100 && data.totalAmount <= 5000000 &&
+        (!('codAdvancePaid' in data) || (data.codAdvancePaid is number && data.codAdvancePaid >= 0 && data.codAdvancePaid <= 100)) &&
+        (!('remainingCodAmount' in data) || (data.remainingCodAmount is number && data.remainingCodAmount >= 0 && data.remainingCodAmount <= 5000000)) &&
+        (!('transactionId' in data) || (data.transactionId is string && data.transactionId.size() <= 120)) &&
+        (!('idempotencyKey' in data) || (data.idempotencyKey is string && data.idempotencyKey.size() <= 120)) &&
+        (!('paymentGateway' in data) || (data.paymentGateway is string && data.paymentGateway.size() <= 60)) &&
         data.paymentMethod in ['online', 'cod'] &&
-        data.paymentStatus in ['pending', 'paid', 'cod_due', 'refunded'] &&
+        data.paymentStatus in ['pending', 'advance_paid', 'paid', 'failed', 'cod_due', 'refunded'] &&
         data.orderStatus in ['placed', 'confirmed', 'packed', 'shipped', 'delivered', 'cancelled'] &&
         data.cancellationRequested is bool &&
         (!('cancellationReason' in data) || (data.cancellationReason is string && data.cancellationReason.size() <= 400)) &&
@@ -285,8 +292,21 @@ service cloud.firestore {
         incoming().orderStatus == 'placed' &&
         incoming().cancellationRequested == false &&
         (
-          (incoming().paymentMethod == 'cod' && incoming().codCharge == 100 && incoming().paymentStatus == 'cod_due') ||
-          (incoming().paymentMethod == 'online' && incoming().codCharge == 0 && incoming().paymentStatus == 'pending')
+          (
+            incoming().paymentMethod == 'cod' &&
+            incoming().shippingCharge == 100 &&
+            incoming().codCharge == 0 &&
+            incoming().codAdvancePaid == 100 &&
+            incoming().paymentStatus == 'advance_paid' &&
+            'transactionId' in incoming() && incoming().transactionId.size() >= 6
+          ) ||
+          (
+            incoming().paymentMethod == 'online' &&
+            incoming().shippingCharge == 100 &&
+            incoming().codCharge == 0 &&
+            incoming().paymentStatus == 'paid' &&
+            'transactionId' in incoming() && incoming().transactionId.size() >= 6
+          )
         ) &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time;

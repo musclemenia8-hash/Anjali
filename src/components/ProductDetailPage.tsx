@@ -5,10 +5,9 @@ import {
   Film,
   Heart,
   Image as ImageIcon,
+  Lock,
   MessageCircle,
-  Minus,
   Play,
-  Plus,
   ShieldCheck,
   ShoppingBag,
   Star,
@@ -16,7 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
-import { STANDARD_CARE_NOTE } from '../data/catalogue';
+import { STANDARD_CARE_NOTE, toOptimizedImageUrl } from '../data/catalogue';
 import { buildWhatsAppUrl, formatINR } from '../data/storefrontConfig';
 import { ProductCard } from './ProductCard';
 
@@ -75,14 +74,13 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
     [products, productId]
   );
 
-  const [quantity, setQuantity] = useState(1);
+  const quantity = 1; // Strict maximum 1 piece per product
   const [selectedMediaIndex, setSelectedMediaIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
 
   // Reset selected gallery item when switching product
   useEffect(() => {
     setSelectedMediaIndex(0);
-    setQuantity(1);
   }, [productId]);
 
   const approvedVideos = useMemo(
@@ -97,7 +95,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
       {
         id: `photo-${product.id}`,
         type: 'image',
-        src: product.imageUrl,
+        src: toOptimizedImageUrl(product.imageUrl),
         label: 'Photograph',
       },
     ];
@@ -378,8 +376,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               )}
             </div>
             <p className="text-xs font-medium text-[#3D251C]">
-              Inclusive of protective boutique box &amp; complimentary insured
-              pan-India shipping.
+              Fixed ₹100 insured pan-India shipping once per order · Protective
+              velvet boutique presentation box · Max 1 piece per design.
             </p>
           </div>
 
@@ -427,61 +425,49 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
             </div>
           </dl>
 
-          {/* Transparent Online Payment vs COD (+₹100) Comparison */}
+          {/* Transparent Online Payment vs COD (₹100 Advance) Comparison */}
           <div className="rounded-xl bg-[#F8F1E5] border border-[#B89A62]/50 p-4 space-y-2.5">
             <p className="text-[11px] font-semibold tracking-[0.2em] uppercase text-[#34291F]">
-              TRANSPARENT PAYMENT OPTIONS
+              TRANSPARENT PAYMENT &amp; SHIPPING (₹100 FIXED SHIPPING)
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
               <div className="p-3 rounded-lg bg-[#F3E9D9] border border-[#B89A62]/40">
                 <p className="font-semibold text-[#34291F] tabular-nums">
-                  Online Payment: {formatINR(product.sellingPrice * quantity)}
+                  Full Online: {formatINR(product.sellingPrice + 100)}
                 </p>
                 <p className="text-[#75685A] mt-0.5">
-                  No COD fee · Complimentary insured shipping
+                  Includes ₹100 flat shipping · ₹0 COD balance due
                 </p>
               </div>
               <div className="p-3 rounded-lg bg-[#F3E9D9] border border-[#B89A62]/40">
                 <p className="font-semibold text-[#34291F] tabular-nums">
-                  Cash on Delivery:{' '}
-                  {formatINR(product.sellingPrice * quantity + 100)}
+                  COD: ₹100 Advance + {formatINR(product.sellingPrice)} on Delivery
                 </p>
                 <p className="text-[#75685A] mt-0.5">
-                  Includes flat ₹100 COD handling charge
+                  No extra COD fee · ₹100 advance deducted from order total
                 </p>
               </div>
             </div>
           </div>
 
-          {/* Quantity + Primary Purchase Actions */}
+          {/* Fixed Quantity = 1 + Primary Purchase Actions */}
           <div className="space-y-3 pt-1">
             <div className="flex items-center gap-3">
-              <div className="inline-flex items-center border border-[#34291F]/35 rounded-[4px] bg-[#F3E9D9]">
-                <button
-                  type="button"
-                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                  aria-label="Decrease quantity"
-                  className="w-10 h-11 flex items-center justify-center text-[#34291F] hover:opacity-70 cursor-pointer"
-                >
-                  <Minus className="w-4 h-4" />
-                </button>
-                <span className="w-10 text-center text-sm font-semibold text-[#34291F] tabular-nums">
-                  {quantity}
+              <div
+                aria-label="Fixed quantity 1 piece maximum"
+                className="inline-flex items-center gap-1.5 h-11 px-3.5 border border-[#34291F]/35 rounded-[4px] bg-[#F3E9D9] text-xs font-semibold text-[#34291F] shrink-0"
+              >
+                <Lock className="w-3.5 h-3.5 text-[#75685A]" />
+                <span className="tabular-nums">Qty: 1</span>
+                <span className="text-[10px] font-normal text-[#75685A] hidden sm:inline">
+                  (Max 1)
                 </span>
-                <button
-                  type="button"
-                  onClick={() => setQuantity((q) => Math.min(10, q + 1))}
-                  aria-label="Increase quantity"
-                  className="w-10 h-11 flex items-center justify-center text-[#34291F] hover:opacity-70 cursor-pointer"
-                >
-                  <Plus className="w-4 h-4" />
-                </button>
               </div>
 
               <button
                 type="button"
                 disabled={isOut}
-                onClick={() => addToCart(product, quantity)}
+                onClick={() => addToCart(product, 1)}
                 className="btn-dusty-rose flex-1 h-11 px-5 disabled:opacity-50 text-xs font-semibold tracking-[0.2em] uppercase rounded-[6px] inline-flex items-center justify-center gap-2 cursor-pointer"
               >
                 <ShoppingBag className="w-4 h-4" />

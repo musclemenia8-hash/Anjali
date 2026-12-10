@@ -237,6 +237,21 @@ export async function saveStorefrontConfigAdmin(
 }
 
 function mapDocToOrder(id: string, data: Record<string, unknown>): Order {
+  const paymentMethod = (data.paymentMethod as Order['paymentMethod']) || 'online';
+  const totalAmount = Number(data.totalAmount ?? 0);
+  const codAdvancePaid =
+    data.codAdvancePaid !== undefined
+      ? Number(data.codAdvancePaid)
+      : paymentMethod === 'cod' && data.paymentStatus === 'advance_paid'
+        ? 100
+        : 0;
+  const remainingCodAmount =
+    data.remainingCodAmount !== undefined
+      ? Number(data.remainingCodAmount)
+      : paymentMethod === 'cod'
+        ? Math.max(0, totalAmount - codAdvancePaid)
+        : 0;
+
   return {
     orderId: String(data.orderId ?? id),
     userId: String(data.userId ?? ''),
@@ -254,12 +269,17 @@ function mapDocToOrder(id: string, data: Record<string, unknown>): Order {
       : undefined,
     items: Array.isArray(data.items) ? (data.items as Order['items']) : [],
     subtotal: Number(data.subtotal ?? 0),
-    shippingCharge: Number(data.shippingCharge ?? 0),
+    shippingCharge: Number(data.shippingCharge ?? 100),
     codCharge: Number(data.codCharge ?? 0),
     discountCode: data.discountCode ? String(data.discountCode) : undefined,
     discountAmount: Number(data.discountAmount ?? 0),
-    totalAmount: Number(data.totalAmount ?? 0),
-    paymentMethod: (data.paymentMethod as Order['paymentMethod']) || 'online',
+    totalAmount,
+    codAdvancePaid,
+    remainingCodAmount,
+    transactionId: data.transactionId ? String(data.transactionId) : undefined,
+    idempotencyKey: data.idempotencyKey ? String(data.idempotencyKey) : undefined,
+    paymentGateway: data.paymentGateway ? String(data.paymentGateway) : undefined,
+    paymentMethod,
     paymentStatus: (data.paymentStatus as Order['paymentStatus']) || 'pending',
     orderStatus: (data.orderStatus as Order['orderStatus']) || 'placed',
     cancellationRequested: Boolean(data.cancellationRequested),
@@ -276,6 +296,22 @@ export async function createOrder(
 ): Promise<Order> {
   const path = `orders/${order.orderId}`;
   try {
+    // Strictly enforce max 1 piece per product on every order item
+    const sanitizedItems = order.items.slice(0, 30).map((item) => ({
+      ...item,
+      quantity: 1,
+    }));
+    const shippingCharge = 100;
+    const codCharge = 0;
+    const totalAmount = Math.max(100, Number(order.totalAmount) || 100);
+    const codAdvancePaid = order.paymentMethod === 'cod' ? 100 : 0;
+    const remainingCodAmount =
+      order.paymentMethod === 'cod'
+        ? Math.max(0, totalAmount - codAdvancePaid)
+        : 0;
+    const paymentStatus: Order['paymentStatus'] =
+      order.paymentMethod === 'cod' ? 'advance_paid' : 'paid';
+
     const payload: Record<string, unknown> = {
       orderId: order.orderId.slice(0, 128),
       userId: order.userId.slice(0, 128),
@@ -287,14 +323,16 @@ export async function createOrder(
       city: order.city.trim().slice(0, 100),
       state: order.state.trim().slice(0, 100),
       pinCode: order.pinCode.trim().slice(0, 6),
-      items: order.items.slice(0, 30),
+      items: sanitizedItems,
       subtotal: Math.max(0, Number(order.subtotal) || 0),
-      shippingCharge: Math.max(0, Number(order.shippingCharge) || 0),
-      codCharge: order.paymentMethod === 'cod' ? 100 : 0,
+      shippingCharge,
+      codCharge,
       discountAmount: Math.max(0, Number(order.discountAmount) || 0),
-      totalAmount: Math.max(0, Number(order.totalAmount) || 0),
+      totalAmount,
+      codAdvancePaid,
+      remainingCodAmount,
       paymentMethod: order.paymentMethod,
-      paymentStatus: order.paymentMethod === 'cod' ? 'cod_due' : 'pending',
+      paymentStatus,
       orderStatus: 'placed',
       cancellationRequested: false,
       createdAt: serverTimestamp(),
@@ -312,10 +350,28 @@ export async function createOrder(
     if (order.discountCode?.trim()) {
       payload.discountCode = order.discountCode.trim().slice(0, 40);
     }
+    if (order.transactionId?.trim()) {
+      payload.transactionId = order.transactionId.trim().slice(0, 120);
+    }
+    if (order.idempotencyKey?.trim()) {
+      payload.idempotencyKey = order.idempotencyKey.trim().slice(0, 120);
+    }
+    if (order.paymentGateway?.trim()) {
+      payload.paymentGateway = order.paymentGateway.trim().slice(0, 60);
+    }
 
     await setDoc(doc(db, 'orders', order.orderId), payload);
     return {
       ...order,
+      items: sanitizedItems,
+      shippingCharge,
+      codCharge,
+      codAdvancePaid,
+      remainingCodAmount,
+      totalAmount,
+      paymentStatus,
+      orderStatus: 'placed',
+      cancellationRequested: false,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };

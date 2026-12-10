@@ -55,7 +55,7 @@ export const HomePage: React.FC<HomePageProps> = ({ searchInputRef }) => {
         imageUrl:
           CATEGORY_COVER_IMAGES[category] ||
           products.find((p) => p.category === category)?.imageUrl ||
-          '/assets/aistudio/1796489557264_c8f89dae.jpg',
+          '/uploads/images/webp/1796489557264_c8f89dae.webp',
       };
     }).filter((c) => c.count > 0);
   }, [products]);
@@ -295,7 +295,8 @@ export const HomePage: React.FC<HomePageProps> = ({ searchInputRef }) => {
                 src={item.imageUrl}
                 alt={item.category}
                 loading="lazy"
-                className="w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-[1.04]"
+                decoding="async"
+                className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-[1.03]"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#190F0A]/92 via-[#190F0A]/32 to-transparent" />
               <div className="absolute inset-x-0 bottom-0 p-3.5 sm:p-5 lg:p-6 flex items-end justify-between gap-2 sm:gap-4">
@@ -335,7 +336,7 @@ export const HomePage: React.FC<HomePageProps> = ({ searchInputRef }) => {
       </section>
 
       {/* Featured Masterpieces — Dedicated Cropped Video (20% Top/Bottom) + Strictly 6 Catalogues */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12 border-t border-[#8F6A3C]/30">
+      <section className="perf-section max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12 border-t border-[#8F6A3C]/30">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2.5 mb-7">
           <div>
             <p className="text-xs font-bold tracking-[0.26em] uppercase text-[#763140] mb-1">
@@ -353,8 +354,9 @@ export const HomePage: React.FC<HomePageProps> = ({ searchInputRef }) => {
         {/* Video 1 (1st Uploaded Video — Position 1) */}
         <div className="mb-8 sm:mb-10">
           <ShowcaseVideo
-            src="/assets/aistudio/VID-20261205-WA0164_08d1c92a.mp4"
-            poster="/assets/aistudio/1796489557264_c8f89dae.jpg"
+            src="/uploads/videos/hero/hero-1.mp4"
+            webmSrc="/uploads/videos/hero/hero-1.webm"
+            poster="/uploads/videos/hero/hero-1-poster.webp"
             ariaLabel="ANJALI JEWELS Showcase Video 1 — Featured Masterpieces"
             focusY={50}
             maxWidthClass="max-w-[480px]"
@@ -373,7 +375,7 @@ export const HomePage: React.FC<HomePageProps> = ({ searchInputRef }) => {
       </section>
 
       {/* New Arrivals — 2nd Uploaded Video (Position 2) + Strictly 6 Products */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12 border-t border-[#8F6A3C]/30">
+      <section className="perf-section max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12 border-t border-[#8F6A3C]/30">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2.5 mb-7">
           <div>
             <p className="text-xs font-bold tracking-[0.26em] uppercase text-[#5E1928] mb-1">
@@ -391,8 +393,9 @@ export const HomePage: React.FC<HomePageProps> = ({ searchInputRef }) => {
         {/* Video 2 (2nd Uploaded Video — Position 2) */}
         <div className="mb-8 sm:mb-10">
           <ShowcaseVideo
-            src="/assets/aistudio/VID-20261130-WA0007_d841b407.mp4"
-            poster="/assets/aistudio/1796489557631_d0464254.jpg"
+            src="/uploads/videos/hero/hero-2.mp4"
+            webmSrc="/uploads/videos/hero/hero-2.webm"
+            poster="/uploads/videos/hero/hero-2-poster.webp"
             ariaLabel="ANJALI JEWELS Showcase Video 2 — New Arrivals"
             focusY={50}
             maxWidthClass="max-w-[480px]"
@@ -434,7 +437,7 @@ export const HomePage: React.FC<HomePageProps> = ({ searchInputRef }) => {
       </section>
 
       {/* Best Sellers */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-11">
+      <section className="perf-section max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-11">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-7">
           <div>
             <p className="text-xs font-bold tracking-[0.26em] uppercase text-[#763140] mb-1">
@@ -457,8 +460,9 @@ export const HomePage: React.FC<HomePageProps> = ({ searchInputRef }) => {
         {/* Video 3 (3rd Uploaded Video — Position 3) */}
         <div className="mb-8 sm:mb-10">
           <ShowcaseVideo
-            src="/assets/aistudio/VN20261207_144945_2d1090bd.mp4"
-            poster="/assets/aistudio/1796489557140_6b52759a.jpg"
+            src="/uploads/videos/hero/hero-3.mp4"
+            webmSrc="/uploads/videos/hero/hero-3.webm"
+            poster="/uploads/videos/hero/hero-3-poster.webp"
             ariaLabel="ANJALI JEWELS Showcase Video 3 — Best Sellers"
             focusY={50}
             maxWidthClass="max-w-[480px]"
@@ -473,13 +477,14 @@ export const HomePage: React.FC<HomePageProps> = ({ searchInputRef }) => {
       </section>
 
       {/* The Heritage Chronicle — Luminous Blush-Champagne Editorial Block */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-11">
+      <section className="perf-section max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-11">
         <div className="rounded-2xl bg-blush-peach-banner border border-[#B08B4F]/45 overflow-hidden grid grid-cols-1 lg:grid-cols-12">
           <div className="lg:col-span-5 aspect-[4/4] lg:aspect-auto bg-[#1E120B]">
             <img
-              src="/assets/aistudio/1796489557289_bbde654e.jpg"
+              src="/uploads/images/webp/1796489557289_bbde654e.webp"
               alt="ANJALI JEWELS Royal Indian Bridal Styling"
               loading="lazy"
+              decoding="async"
               className="w-full h-full object-cover"
             />
           </div>
@@ -523,7 +528,7 @@ export const HomePage: React.FC<HomePageProps> = ({ searchInputRef }) => {
       </section>
 
       {/* Editorial Campaign Showcase */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-12">
+      <section className="perf-section max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-12">
         <div className="text-center max-w-2xl mx-auto mb-8">
           <p className="text-xs font-bold tracking-[0.26em] uppercase text-[#5E1928] mb-1.5">
             THE ROYAL LOOKBOOK
@@ -536,8 +541,9 @@ export const HomePage: React.FC<HomePageProps> = ({ searchInputRef }) => {
         {/* Video 4 (4th Uploaded Video — Position 4) */}
         <div className="mb-8 sm:mb-10">
           <ShowcaseVideo
-            src="/assets/aistudio/VID-20261205-WA0185_ca0dbbfd.mp4"
-            poster="/assets/aistudio/1796489557395_e13bd120.jpg"
+            src="/uploads/videos/hero/hero-4.mp4"
+            webmSrc="/uploads/videos/hero/hero-4.webm"
+            poster="/uploads/videos/hero/hero-4-poster.webp"
             ariaLabel="ANJALI JEWELS Showcase Video 4 — Royal Lookbook"
             focusY={50}
             maxWidthClass="max-w-[480px]"

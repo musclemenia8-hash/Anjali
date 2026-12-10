@@ -8,7 +8,7 @@ import React, {
 } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth, signInWithGoogle, signOutUser } from '../lib/firebase';
-import { INITIAL_PRODUCTS } from '../data/catalogue';
+import { INITIAL_PRODUCTS, toOptimizedImageUrl } from '../data/catalogue';
 import { INITIAL_VIDEOS } from '../data/initialVideos';
 import { DEFAULT_STOREFRONT_CONFIG } from '../data/storefrontConfig';
 import {
@@ -78,7 +78,23 @@ function readStoredCart(): CartItem[] {
     const raw = window.localStorage.getItem(CART_STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    const seen = new Set<string>();
+    const normalized: CartItem[] = [];
+    for (const item of parsed) {
+      if (!item || typeof item.productId !== 'string' || seen.has(item.productId)) {
+        continue;
+      }
+      seen.add(item.productId);
+      const live = INITIAL_PRODUCTS.find((p) => p.id === item.productId);
+      normalized.push({
+        ...item,
+        imageUrl: live ? live.imageUrl : toOptimizedImageUrl(String(item.imageUrl || '')),
+        sellingPrice: live ? live.sellingPrice : Number(item.sellingPrice || 0),
+        quantity: 1, // Strict maximum 1 piece per product
+      });
+    }
+    return normalized;
   } catch {
     return [];
   }
@@ -130,10 +146,28 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
   }, []);
 
   const refreshProducts = useCallback(async () => {
+    const verifiedById = new Map(INITIAL_PRODUCTS.map((p) => [p.id, p]));
     try {
       const cloudProducts = await fetchVisibleProducts();
       if (cloudProducts.length > 0) {
-        setProducts(cloudProducts);
+        // Reconcile verified pricing updates & optimized WebP paths if cloud doc still has unapproved legacy pricing
+        const reconciled = cloudProducts.map((cp) => {
+          const verified = verifiedById.get(cp.id);
+          const optimizedImage = toOptimizedImageUrl(cp.imageUrl);
+          if (verified && verified.priceApproved && !cp.priceApproved) {
+            return {
+              ...cp,
+              imageUrl: optimizedImage,
+              sellingPrice: verified.sellingPrice,
+              priceApproved: true,
+            };
+          }
+          return {
+            ...cp,
+            imageUrl: optimizedImage,
+          };
+        });
+        setProducts(reconciled);
         setCloudCatalogueSynced(true);
       } else {
         setProducts(INITIAL_PRODUCTS);
@@ -196,8 +230,20 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
           );
 
         const heroSlides = hasExpectedFourHeaderVideos
-          ? cloudCfg.heroSlides
+          ? cloudCfg.heroSlides.map((s, idx) => ({
+              ...s,
+              videoWebmUrl:
+                s.videoWebmUrl || DEFAULT_STOREFRONT_CONFIG.heroSlides[idx]?.videoWebmUrl,
+              posterWebpUrl:
+                s.posterWebpUrl || DEFAULT_STOREFRONT_CONFIG.heroSlides[idx]?.posterWebpUrl,
+            }))
           : DEFAULT_STOREFRONT_CONFIG.heroSlides;
+
+        const rawAnnouncement = cloudCfg.announcementText?.trim() || '';
+        const normalizedAnnouncement =
+          !rawAnnouncement || /complimentary.*shipping/i.test(rawAnnouncement)
+            ? DEFAULT_STOREFRONT_CONFIG.announcementText
+            : rawAnnouncement;
 
         const rawEmail = cloudCfg.contact?.email?.trim();
         const normalizedEmail =
@@ -222,6 +268,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
         };
         setConfig({
           ...cloudCfg,
+          announcementText: normalizedAnnouncement,
           contact: normalizedContact,
           heroSlides,
         });
@@ -271,6 +318,35 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
     return unsubscribe;
   }, []);
 
+  // Keep cart item prices & images synchronized with latest verified catalogue and enforce qty = 1
+  useEffect(() => {
+    if (products.length === 0) return;
+    const byId = new Map(products.map((p) => [p.id, p]));
+    setCart((prev) => {
+      let changed = false;
+      const next = prev.map((item) => {
+        const live = byId.get(item.productId);
+        const targetPrice = live ? live.sellingPrice : item.sellingPrice;
+        const targetImage = live ? live.imageUrl : item.imageUrl;
+        if (
+          item.quantity !== 1 ||
+          item.sellingPrice !== targetPrice ||
+          item.imageUrl !== targetImage
+        ) {
+          changed = true;
+          return {
+            ...item,
+            sellingPrice: targetPrice,
+            imageUrl: targetImage,
+            quantity: 1,
+          };
+        }
+        return item;
+      });
+      return changed ? next : prev;
+    });
+  }, [products]);
+
   // Persist cart to localStorage
   useEffect(() => {
     try {
@@ -309,17 +385,19 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
   }, [showToast]);
 
   const addToCart = useCallback(
-    (product: Product, quantity = 1) => {
+    (product: Product, _quantity = 1) => {
       if (product.availability === 'out_of_stock') {
         showToast('This piece is currently out of stock.');
         return;
       }
+      let alreadyInCart = false;
       setCart((prev) => {
         const existing = prev.find((i) => i.productId === product.id);
         if (existing) {
+          alreadyInCart = true;
           return prev.map((i) =>
             i.productId === product.id
-              ? { ...i, quantity: Math.min(20, i.quantity + quantity) }
+              ? { ...i, sellingPrice: product.sellingPrice, quantity: 1 }
               : i
           );
         }
@@ -330,29 +408,38 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
             code: product.code,
             name: product.name,
             category: product.category,
-            imageUrl: product.imageUrl,
+            imageUrl: toOptimizedImageUrl(product.imageUrl),
             sellingPrice: product.sellingPrice,
-            quantity: Math.max(1, quantity),
+            quantity: 1, // Strict maximum 1 piece per product
           },
         ];
       });
-      showToast(`Added "${product.name}" to your bag`);
+      showToast(
+        alreadyInCart
+          ? `"${product.name}" is already in your bag (max 1 piece per design)`
+          : `Added "${product.name}" to your bag`
+      );
     },
     [showToast]
   );
 
-  const updateCartQuantity = useCallback((productId: string, quantity: number) => {
-    setCart((prev) => {
-      if (quantity <= 0) {
-        return prev.filter((i) => i.productId !== productId);
+  const updateCartQuantity = useCallback(
+    (productId: string, quantity: number) => {
+      setCart((prev) => {
+        if (quantity <= 0) {
+          return prev.filter((i) => i.productId !== productId);
+        }
+        // Strict maximum 1 piece per design
+        return prev.map((i) =>
+          i.productId === productId ? { ...i, quantity: 1 } : i
+        );
+      });
+      if (quantity > 1) {
+        showToast('Maximum order quantity is 1 piece per design.');
       }
-      return prev.map((i) =>
-        i.productId === productId
-          ? { ...i, quantity: Math.min(20, quantity) }
-          : i
-      );
-    });
-  }, []);
+    },
+    [showToast]
+  );
 
   const removeFromCart = useCallback(
     (productId: string) => {
@@ -394,7 +481,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const navigate = useCallback((next: AppView) => {
     setView(next);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
 
   const navigateByDestination = useCallback(
