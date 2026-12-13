@@ -76,11 +76,13 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
 
   const quantity = 1; // Strict maximum 1 piece per product
   const [selectedMediaIndex, setSelectedMediaIndex] = useState(0);
+  const [loadedVideoId, setLoadedVideoId] = useState<string | null>(null);
   const [lightboxOpen, setLightboxOpen] = useState(false);
 
   // Reset selected gallery item when switching product
   useEffect(() => {
     setSelectedMediaIndex(0);
+    setLoadedVideoId(null);
   }, [productId]);
 
   const approvedVideos = useMemo(
@@ -234,28 +236,50 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
             }`}
           >
             {activeMedia.type === 'video' ? (
-              <video
-                key={activeMedia.id}
-                src={activeMedia.src}
-                poster={activeMedia.poster}
-                controls
-                autoPlay
-                muted
-                loop
-                playsInline
-                preload="metadata"
-                style={{
-                  objectPosition: `${activeMedia.subjectFocusX ?? 50}% ${
-                    activeMedia.subjectFocusY ?? 46
-                  }%`,
-                  transform:
-                    !activeMedia.isPreCropped &&
-                    (activeMedia.cropZoom ?? 1) > 1.01
-                      ? `scale(${activeMedia.cropZoom})`
-                      : undefined,
-                }}
-                className="w-full h-full object-cover"
-              />
+              <>
+                {activeMedia.poster && (
+                  <img
+                    src={toOptimizedImageUrl(activeMedia.poster)}
+                    alt={product.name}
+                    decoding="async"
+                    style={{
+                      objectPosition: `${activeMedia.subjectFocusX ?? 50}% ${
+                        activeMedia.subjectFocusY ?? 46
+                      }%`,
+                    }}
+                    className="absolute inset-0 w-full h-full object-cover"
+                  />
+                )}
+                <video
+                  key={activeMedia.id}
+                  src={activeMedia.src}
+                  poster={activeMedia.poster ? toOptimizedImageUrl(activeMedia.poster) : undefined}
+                  controls
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  disablePictureInPicture
+                  disableRemotePlayback
+                  preload="auto"
+                  onLoadedData={() => setLoadedVideoId(activeMedia.id)}
+                  onCanPlay={() => setLoadedVideoId(activeMedia.id)}
+                  onPlaying={() => setLoadedVideoId(activeMedia.id)}
+                  style={{
+                    objectPosition: `${activeMedia.subjectFocusX ?? 50}% ${
+                      activeMedia.subjectFocusY ?? 46
+                    }%`,
+                    transform:
+                      !activeMedia.isPreCropped &&
+                      (activeMedia.cropZoom ?? 1) > 1.01
+                        ? `scale(${activeMedia.cropZoom})`
+                        : undefined,
+                  }}
+                  className={`relative z-10 w-full h-full object-cover transition-opacity duration-300 ${
+                    loadedVideoId === activeMedia.id ? 'opacity-100' : 'opacity-0'
+                  }`}
+                />
+              </>
             ) : (
               <img
                 src={activeMedia.src}
@@ -392,7 +416,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 Jewellery Type
               </dt>
               <dd className="font-semibold text-[#34291F] mt-0.5">
-                Premium Artificial &amp; Imitation Jewellery
+                Premium Imitation Jewellery
               </dd>
             </div>
             {product.style && (

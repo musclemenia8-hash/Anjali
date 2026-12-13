@@ -89,6 +89,8 @@ function readStoredCart(): CartItem[] {
       const live = INITIAL_PRODUCTS.find((p) => p.id === item.productId);
       normalized.push({
         ...item,
+        name: live ? live.name : item.name,
+        category: live ? live.category : item.category,
         imageUrl: live ? live.imageUrl : toOptimizedImageUrl(String(item.imageUrl || '')),
         sellingPrice: live ? live.sellingPrice : Number(item.sellingPrice || 0),
         quantity: 1, // Strict maximum 1 piece per product
@@ -150,13 +152,36 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
     try {
       const cloudProducts = await fetchVisibleProducts();
       if (cloudProducts.length > 0) {
-        // Reconcile verified pricing updates & optimized WebP paths if cloud doc still has unapproved legacy pricing
+        const normalizeCopy = (text?: string) =>
+          typeof text === 'string'
+            ? text
+                .replace(/\bPana[mn]\b/g, 'Panna')
+                .replace(/\bartificial\s*(?:&|and)\s*/gi, '')
+            : text;
+        const normalizeCategory = (productId: string, rawCategory: string): string => {
+          if (productId === 'aj-025-panan-chandrika') return 'Statement Jewellery';
+          if (productId === 'aj-023-the-devika-set') return 'Heavy Temple Jewellery';
+          if (rawCategory === 'Heavy Bridal Necklaces') return 'Bridal Necklaces';
+          if (rawCategory === 'Temple Jewellery') return 'Heavy Temple Jewellery';
+          return rawCategory;
+        };
+        // Reconcile verified pricing updates, category corrections, spelling/copy & optimized WebP paths
         const reconciled = cloudProducts.map((cp) => {
           const verified = verifiedById.get(cp.id);
           const optimizedImage = toOptimizedImageUrl(cp.imageUrl);
+          const normalizedName = normalizeCopy(cp.name) || cp.name;
+          const normalizedCategory = normalizeCategory(cp.id, cp.category);
+          const normalizedShort = normalizeCopy(cp.shortDescription) || cp.shortDescription;
+          const normalizedFull = normalizeCopy(cp.fullDescription) || cp.fullDescription;
+          const normalizedCare = normalizeCopy(cp.careNote) || cp.careNote;
           if (verified && verified.priceApproved && !cp.priceApproved) {
             return {
               ...cp,
+              name: normalizedName,
+              category: normalizedCategory,
+              shortDescription: normalizedShort,
+              fullDescription: normalizedFull,
+              careNote: normalizedCare,
               imageUrl: optimizedImage,
               sellingPrice: verified.sellingPrice,
               priceApproved: true,
@@ -164,6 +189,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
           }
           return {
             ...cp,
+            name: normalizedName,
+            category: normalizedCategory,
+            shortDescription: normalizedShort,
+            fullDescription: normalizedFull,
+            careNote: normalizedCare,
             imageUrl: optimizedImage,
           };
         });
@@ -182,18 +212,25 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
     const localApproved = INITIAL_VIDEOS.filter(
       (v) => v.approvalStatus === 'approved'
     );
-    const replacedVideoIds = new Set(['vid-vn112348-panan-chandrika']);
+    const replacedVideoIds = new Set([
+      'vid-vn112348-panan-chandrika',
+      'vid-wa0183',
+    ]);
     const localVideoById = new Map(localApproved.map((v) => [v.id, v]));
     try {
       const cloudVideos = await fetchApprovedVideos();
       if (cloudVideos.length > 0) {
         const cleanedCloud = cloudVideos
           .filter((v) => !replacedVideoIds.has(v.id))
-          .map((v) =>
-            v.id === 'vid-wa0164' && !v.productId
-              ? localVideoById.get('vid-wa0164') || v
-              : v
-          );
+          .map((v) => {
+            if (v.id === 'vid-wa0164' && !v.productId) {
+              return localVideoById.get('vid-wa0164') || v;
+            }
+            if (v.id === 'vid-wa0184' && v.displayOrder !== 1) {
+              return { ...v, displayOrder: 1 };
+            }
+            return v;
+          });
         const existingIds = new Set(cleanedCloud.map((v) => v.id));
         const existingHashes = new Set(
           cleanedCloud.map((v) => v.fileHash).filter(Boolean)
@@ -348,16 +385,22 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
       let changed = false;
       const next = prev.map((item) => {
         const live = byId.get(item.productId);
+        const targetName = live ? live.name : item.name;
+        const targetCategory = live ? live.category : item.category;
         const targetPrice = live ? live.sellingPrice : item.sellingPrice;
         const targetImage = live ? live.imageUrl : item.imageUrl;
         if (
           item.quantity !== 1 ||
+          item.name !== targetName ||
+          item.category !== targetCategory ||
           item.sellingPrice !== targetPrice ||
           item.imageUrl !== targetImage
         ) {
           changed = true;
           return {
             ...item,
+            name: targetName,
+            category: targetCategory,
             sellingPrice: targetPrice,
             imageUrl: targetImage,
             quantity: 1,
@@ -545,7 +588,13 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
         return;
       }
       if (destination.startsWith('category:')) {
-        const category = destination.replace('category:', '');
+        const rawCategory = destination.replace('category:', '');
+        const category =
+          rawCategory === 'Heavy Bridal Necklaces'
+            ? 'Bridal Necklaces'
+            : rawCategory === 'Temple Jewellery'
+              ? 'Heavy Temple Jewellery'
+              : rawCategory;
         navigate({
           type: 'collection',
           filter: category,

@@ -105,12 +105,12 @@ export const Footer: React.FC = () => {
                   ANJALI JEWELS
                 </p>
                 <p className="text-[10px] tracking-[0.24em] uppercase text-[#B89A62] mt-0.5">
-                  PREMIUM ARTIFICIAL &amp; IMITATION JEWELLERY
+                  PREMIUM IMITATION JEWELLERY
                 </p>
               </div>
             </div>
             <p className="text-xs text-[#F3E9D9]/80 leading-relaxed max-w-sm">
-              Curated Bridal Sets, Royal Kundan, Polki-Inspired, Temple Jewellery,
+              Curated Bridal Sets, Royal Kundan, Polki-Inspired, Heavy Temple Jewellery,
               Chokers, Bangles, and Statement Earrings—presented with timeless
               Indian elegance.
             </p>
@@ -139,8 +139,8 @@ export const Footer: React.FC = () => {
                 dest: 'category:Polki-Inspired Jewellery',
               },
               {
-                label: 'Temple Jewellery',
-                dest: 'category:Temple Jewellery',
+                label: 'Heavy Temple Jewellery',
+                dest: 'category:Heavy Temple Jewellery',
               },
               { label: 'Choker Sets', dest: 'category:Choker Sets' },
               { label: 'Earrings & Bangles', dest: 'category:Earrings' },
@@ -190,7 +190,7 @@ export const Footer: React.FC = () => {
               [
                 { label: 'Privacy Policy', page: 'privacy' },
                 { label: 'Terms & Conditions', page: 'terms' },
-                { label: 'Return & Exchange', page: 'returns' },
+                { label: 'Return Policy', page: 'returns' },
               ] as const
             ).map((item) => (
               <button
@@ -226,7 +226,7 @@ export const Footer: React.FC = () => {
         <div className="pt-6 border-t border-[#B89A62]/20 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[#F3E9D9]/65">
           <p>© {new Date().getFullYear()} ANJALI JEWELS. All rights reserved.</p>
           <p>
-            Curated Artificial &amp; Imitation Jewellery · Janakpuri, New Delhi
+            Curated Imitation Jewellery · Janakpuri, New Delhi
           </p>
         </div>
       </div>

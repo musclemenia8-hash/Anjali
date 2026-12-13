@@ -75,7 +75,7 @@ export const Header: React.FC<HeaderProps> = ({ onFocusSearch }) => {
   return (
     <>
       {/* Top Announcement Strip — Rich Espresso Brown with High-Contrast Ivory Text */}
-      <div className="w-full bg-gradient-to-r from-[#2B170E] via-[#3E2216] to-[#2B170E] border-b border-[#C4A265]/45 overflow-hidden py-2">
+      <div className="w-full bg-gradient-to-r from-[#2B170E] via-[#3E2216] to-[#2B170E] border-b border-[#C4A265]/45 overflow-hidden py-2 [contain:layout_paint]">
         <div className="animate-marquee-ltr flex items-center whitespace-nowrap">
           {Array.from({ length: 8 }).map((_, idx) => (
             <span
@@ -130,7 +130,7 @@ export const Header: React.FC<HeaderProps> = ({ onFocusSearch }) => {
               <button
                 type="button"
                 onClick={() =>
-                  navigateByDestination('category:Temple Jewellery')
+                  navigateByDestination('category:Heavy Temple Jewellery')
                 }
                 className="text-xs font-bold tracking-[0.16em] uppercase text-[#1E120B] hover:text-[#5E1928] transition-colors cursor-pointer"
               >

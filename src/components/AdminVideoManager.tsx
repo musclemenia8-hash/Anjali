@@ -80,7 +80,10 @@ export const AdminVideoManager: React.FC<AdminVideoManagerProps> = ({
 
   const loadVideos = async () => {
     setLoading(true);
-    const replacedVideoIds = new Set(['vid-vn112348-panan-chandrika']);
+    const replacedVideoIds = new Set([
+      'vid-vn112348-panan-chandrika',
+      'vid-wa0183',
+    ]);
     const localVideoById = new Map(INITIAL_VIDEOS.map((v) => [v.id, v]));
     try {
       const cloud = await fetchAllVideosAdmin();

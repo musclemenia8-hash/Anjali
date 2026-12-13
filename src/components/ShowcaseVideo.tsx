@@ -16,14 +16,22 @@ function isSlowConnection(): boolean {
   if (typeof navigator === 'undefined') return false;
   const conn = (
     navigator as Navigator & {
-      connection?: { saveData?: boolean; effectiveType?: string };
+      connection?: {
+        saveData?: boolean;
+        effectiveType?: string;
+        downlink?: number;
+      };
     }
   ).connection;
   if (!conn) return false;
+  const slowDownlink =
+    typeof conn.downlink === 'number' && conn.downlink > 0 && conn.downlink < 3.5;
   return Boolean(
     conn.saveData ||
       conn.effectiveType === 'slow-2g' ||
-      conn.effectiveType === '2g'
+      conn.effectiveType === '2g' ||
+      conn.effectiveType === '3g' ||
+      slowDownlink
   );
 }
 
@@ -48,7 +56,7 @@ export const ShowcaseVideo: React.FC<ShowcaseVideoProps> = ({
 
   const primarySrc = slowNet && lowBandwidthSrc ? lowBandwidthSrc : src;
 
-  // Lazy-mount video source only when user scrolls close to this section
+  // Mount video when approaching viewport and release hardware decoder when scrolled far off-screen
   useEffect(() => {
     const container = containerRef.current;
     if (!container || typeof IntersectionObserver === 'undefined') {
@@ -58,20 +66,24 @@ export const ShowcaseVideo: React.FC<ShowcaseVideoProps> = ({
 
     const loadObserver = new IntersectionObserver(
       (entries) => {
-        if (entries[0]?.isIntersecting) {
-          setShouldLoad(true);
-          loadObserver.disconnect();
+        const nearViewport = Boolean(entries[0]?.isIntersecting);
+        setShouldLoad(nearViewport);
+        if (!nearViewport) {
+          setVideoReady(false);
         }
       },
-      { rootMargin: slowNet ? '60px 0px' : '200px 0px' }
+      { rootMargin: slowNet ? '160px 0px' : '420px 0px' }
     );
     loadObserver.observe(container);
     return () => loadObserver.disconnect();
   }, [slowNet]);
 
-  // Play only while visible in viewport AND browser tab is active; pause immediately off-screen
+  // Play only while visible in viewport AND browser tab is active; pause cleanly off-screen
   useEffect(() => {
-    if (!shouldLoad) return;
+    if (!shouldLoad) {
+      setIsVisible(false);
+      return;
+    }
     const container = containerRef.current;
     if (!container || typeof IntersectionObserver === 'undefined') {
       setIsVisible(true);
@@ -82,7 +94,7 @@ export const ShowcaseVideo: React.FC<ShowcaseVideoProps> = ({
       (entries) => {
         setIsVisible(Boolean(entries[0]?.isIntersecting));
       },
-      { threshold: 0.25 }
+      { threshold: 0.2 }
     );
 
     playObserver.observe(container);
@@ -96,10 +108,13 @@ export const ShowcaseVideo: React.FC<ShowcaseVideoProps> = ({
     const syncPlayback = () => {
       if (isVisible && !document.hidden) {
         video.muted = true;
-        void video.play().catch(() => {
-          // Graceful fallback: crisp poster image remains visible
-        });
-      } else {
+        video.defaultMuted = true;
+        if (video.paused) {
+          void video.play().catch(() => {
+            // Graceful fallback: crisp poster image remains visible
+          });
+        }
+      } else if (!video.paused) {
         video.pause();
       }
     };
@@ -108,7 +123,9 @@ export const ShowcaseVideo: React.FC<ShowcaseVideoProps> = ({
     document.addEventListener('visibilitychange', syncPlayback);
     return () => {
       document.removeEventListener('visibilitychange', syncPlayback);
-      video.pause();
+      if (!video.paused) {
+        video.pause();
+      }
     };
   }, [isVisible, shouldLoad, hasError, primarySrc]);
 
@@ -118,11 +135,13 @@ export const ShowcaseVideo: React.FC<ShowcaseVideoProps> = ({
       className={`w-full ${maxWidthClass} mx-auto rounded-2xl overflow-hidden border border-[#B08B4F]/55 bg-[#E6D8C2] shadow-[0_14px_34px_rgba(30,18,11,0.16)]`}
     >
       <div className={`relative w-full ${aspectClass} overflow-hidden`}>
-        {/* Always-present crisp WebP poster prevents blank spaces, flashing, and layout shift */}
+        {/* Always-present crisp Full HD WebP poster prevents blank spaces, flashing, and layout shift */}
         {poster && (
           <img
             src={poster}
             alt={ariaLabel}
+            width={1080}
+            height={1920}
             loading="lazy"
             decoding="async"
             style={{ objectPosition: `50% ${focusY}%` }}
@@ -135,12 +154,24 @@ export const ShowcaseVideo: React.FC<ShowcaseVideoProps> = ({
             ref={videoRef}
             poster={poster}
             aria-label={ariaLabel}
+            width={1080}
+            height={1920}
             muted
             loop
             playsInline
-            preload={slowNet ? 'none' : 'metadata'}
+            disablePictureInPicture
+            disableRemotePlayback
+            preload={slowNet ? 'metadata' : 'auto'}
+            onLoadedData={() => setVideoReady(true)}
             onCanPlay={() => setVideoReady(true)}
+            onCanPlayThrough={() => setVideoReady(true)}
             onPlaying={() => setVideoReady(true)}
+            onStalled={(e) => {
+              const v = e.currentTarget;
+              if (isVisible && !document.hidden && v.paused) {
+                void v.play().catch(() => {});
+              }
+            }}
             onError={() => setHasError(true)}
             style={{ objectPosition: `50% ${focusY}%` }}
             className={`relative z-10 w-full h-full object-cover block transition-opacity duration-500 ${

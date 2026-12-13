@@ -171,19 +171,20 @@
   transform: translateY(0.5px);
 }
 
-/* Smooth continuous left-to-right announcement strip animation */
+/* Smooth continuous left-to-right announcement strip animation (GPU compositor-only) */
 @keyframes marquee-ltr {
   0% {
-    transform: translateX(-50%);
+    transform: translate3d(-50%, 0, 0);
   }
   100% {
-    transform: translateX(0%);
+    transform: translate3d(0%, 0, 0);
   }
 }
 
 .animate-marquee-ltr {
   display: inline-flex;
   width: max-content;
+  will-change: transform;
   animation: marquee-ltr 34s linear infinite;
 }
 

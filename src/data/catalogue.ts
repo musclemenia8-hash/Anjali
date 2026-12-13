@@ -16,14 +16,14 @@ export function toOptimizedImageUrl(url: string): string {
 }
 
 export const STANDARD_CARE_NOTE =
-  'Curated luxury artificial & imitation jewellery. Store individually in a dry velvet box or airtight pouch away from moisture, perfumes, and direct cosmetics. Wipe gently with a soft dry cloth after wear.';
+  'Curated luxury imitation jewellery. Store individually in a dry velvet box or airtight pouch away from moisture, perfumes, and direct cosmetics. Wipe gently with a soft dry cloth after wear.';
 
 export const CATEGORY_ORDER: string[] = [
   'Bridal Jewellery Sets',
   'Royal Kundan Jewellery',
   'Polki-Inspired Jewellery',
-  'Temple Jewellery',
-  'Heavy Bridal Necklaces',
+  'Heavy Temple Jewellery',
+  'Bridal Necklaces',
   'Choker Sets',
   'Traditional Jewellery Sets',
   'Statement Jewellery',
@@ -35,8 +35,8 @@ export const CATEGORY_COVER_IMAGES: Record<string, string> = {
   'Bridal Jewellery Sets': '/uploads/images/webp/1796489557264_c8f89dae.webp',
   'Royal Kundan Jewellery': '/uploads/images/webp/1796489557247_3b04f001.webp',
   'Polki-Inspired Jewellery': '/uploads/images/webp/1796489557194_4b5b9af2.webp',
-  'Temple Jewellery': '/uploads/images/webp/1796489557159_b8fa8724.webp',
-  'Heavy Bridal Necklaces': '/uploads/images/webp/1796489557428_de8574d5.webp',
+  'Heavy Temple Jewellery': '/uploads/images/webp/1796489557159_b8fa8724.webp',
+  'Bridal Necklaces': '/uploads/images/webp/1796489557561_e937e6bb.webp',
   'Choker Sets': '/uploads/images/webp/1796489557529_090219a7.webp',
   'Traditional Jewellery Sets': '/uploads/images/webp/1796489557477_b7dc6ef5.webp',
   'Statement Jewellery': '/uploads/images/webp/1796489557176_9f5092d9.webp',
@@ -241,7 +241,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     id: 'aj-009-rajlakshmi-temple-haar',
     code: 'AJ-009',
     name: 'Rajlakshmi Temple Haar',
-    category: 'Temple Jewellery',
+    category: 'Heavy Temple Jewellery',
     imageUrl: '/uploads/images/webp/1796489557159_b8fa8724.webp',
     shortDescription:
       'Double-layered ceremonial Temple Haar accompanied by matching jhumkas and an ornate maang tikka.',
@@ -408,13 +408,13 @@ export const INITIAL_PRODUCTS: Product[] = [
   {
     id: 'aj-016-panan-rajsi',
     code: 'AJ-016',
-    name: 'Panan Rajsi',
+    name: 'Panna Rajsi',
     category: 'Bridal Jewellery Sets',
     imageUrl: '/uploads/images/webp/1796489557289_bbde654e.webp',
     shortDescription:
       'Regal multi-strand green-beaded necklace with a grand emerald-toned statement pendant and matching earrings.',
     fullDescription:
-      'Panan Rajsi pairs rich woven deep-green beadwork with an architectural central statement pendant framed in luminous Kundan-style borders and coordinated stud-drop earrings.',
+      'Panna Rajsi pairs rich woven deep-green beadwork with an architectural central statement pendant framed in luminous Kundan-style borders and coordinated stud-drop earrings.',
     style: 'Maharani Beaded Bridal Set',
     occasions: 'Weddings, Festive Celebrations, Bridal Portraits',
     careNote: STANDARD_CARE_NOTE,
@@ -457,7 +457,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     id: 'aj-018-the-devi-hasli-set',
     code: 'AJ-018',
     name: 'The Devi Hasli Set',
-    category: 'Temple Jewellery',
+    category: 'Heavy Temple Jewellery',
     imageUrl: '/uploads/images/webp/1796489557335_a943d563.webp',
     shortDescription:
       'Sculpted antique-finish temple hasli necklace adorned with sacred relief motifs and matching jhumkas.',
@@ -529,7 +529,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     id: 'aj-021-emerald-temple',
     code: 'AJ-021',
     name: 'Emerald Temple',
-    category: 'Temple Jewellery',
+    category: 'Heavy Temple Jewellery',
     imageUrl: '/uploads/images/webp/1796489557395_e13bd120.webp',
     shortDescription:
       'Richly carved antique-finish temple collar detailed with emerald-green and ruby-toned accents and jhumkas.',
@@ -553,7 +553,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     id: 'aj-022-the-heritage-lakshmi-set',
     code: 'AJ-022',
     name: 'The Heritage Lakshmi Set',
-    category: 'Temple Jewellery',
+    category: 'Heavy Temple Jewellery',
     imageUrl: '/uploads/images/webp/1796489557412_ba9d01ec.webp',
     shortDescription:
       'Broad sculptural temple necklace adorned with traditional motifs, green bead drops, and matching jhumkas.',
@@ -577,7 +577,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     id: 'aj-023-the-devika-set',
     code: 'AJ-023',
     name: 'The Devika Set',
-    category: 'Heavy Bridal Necklaces',
+    category: 'Heavy Temple Jewellery',
     imageUrl: '/uploads/images/webp/1796489557428_de8574d5.webp',
     shortDescription:
       'Majestic antique-tone bridal necklace anchored by a grand sculptural medallion pendant and temple jhumkas.',
@@ -624,13 +624,13 @@ export const INITIAL_PRODUCTS: Product[] = [
   {
     id: 'aj-025-panan-chandrika',
     code: 'AJ-025',
-    name: 'Panan Chandrika',
-    category: 'Polki-Inspired Jewellery',
+    name: 'Panna Chandrika',
+    category: 'Statement Jewellery',
     imageUrl: '/uploads/images/webp/1796489557460_19bfb45b.webp',
     shortDescription:
       'Delicate crescent-leaf inspired necklace featuring soft green-accented drops and floral earrings.',
     fullDescription:
-      'Panan Chandrika brings lyrical botanical curves to festive jewellery, pairing a sweeping asymmetric leaf-inspired pendant with matched floral drop earrings.',
+      'Panna Chandrika brings lyrical botanical curves to festive jewellery, pairing a sweeping asymmetric leaf-inspired pendant with matched floral drop earrings.',
     style: 'Botanical Polki-Inspired Set',
     occasions: 'Mehendi, Sangeet, Cocktail Evenings',
     careNote: STANDARD_CARE_NOTE,
@@ -769,7 +769,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     id: 'aj-031-mayura-rani-necklace-set',
     code: 'AJ-031',
     name: 'Mayura Rani Necklace Set',
-    category: 'Heavy Bridal Necklaces',
+    category: 'Bridal Necklaces',
     imageUrl: '/uploads/images/webp/1796489557561_e937e6bb.webp',
     shortDescription:
       'Grand bridal collar necklace adorned with royal peacock motifs, deep jewel-toned accents, and matching jhumkas.',

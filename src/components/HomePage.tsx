@@ -503,7 +503,7 @@ export const HomePage: React.FC<HomePageProps> = ({ searchInputRef }) => {
               Inspired by Royal Indian Jewellery Traditions
             </h2>
             <p className="text-[15px] font-medium text-[#3D251C] leading-[1.75]">
-              ANJALI JEWELS curates luxury artificial and imitation jewellery
+              ANJALI JEWELS curates luxury imitation jewellery
               inspired by timeless Indian ceremonial silhouettes—bringing regal
               proportion, refined detailing, and effortless comfort to weddings
               and festive occasions.
@@ -565,7 +565,7 @@ export const HomePage: React.FC<HomePageProps> = ({ searchInputRef }) => {
               title: 'Bridal Muhurtham & Pheras',
               subtitle: 'Rajwada Pearl Kundan & Temple Haars',
               image: '/uploads/images/webp/1796489557561_e937e6bb.webp',
-              dest: 'category:Heavy Bridal Necklaces',
+              dest: 'category:Bridal Necklaces',
             },
             {
               title: 'Sangeet & Cocktail Evenings',

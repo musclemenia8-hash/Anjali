@@ -3,6 +3,8 @@ import type { StorefrontConfig } from '../types';
 export interface ShowcaseVideoAsset {
   id: string;
   label: string;
+  heroStreamUrl: string;
+  heroMobileUrl: string;
   streamUrl: string;
   lowBandwidthUrl: string;
   sourceUrl: string;
@@ -13,48 +15,58 @@ export interface ShowcaseVideoAsset {
 
 /**
  * The 4 official supplied ANJALI JEWELS hero showcase videos (all native 9:16).
- * Serves 720×1280 faststart MP4 on standard networks, 480×854 ultra-light MP4
- * (~450-814 KB) on 2G/Save-Data connections, and keeps untouched originals as fallback.
+ * Hero Banner uses dedicated 7.08–7.17s zero-B-frame, pure 24.000fps CFR streams
+ * (~1.99 MB Full HD 1080×1920 High@4.0 on desktop, ~1.05 MB HD 720×1280 Main@3.1 on mobile,
+ * moov at byte 36) engineered for zero duplicate-frame judder and instant hardware decode.
+ * Full-duration HD streams remain preserved for below-the-fold lookbook showcases.
  */
 export const HERO_SHOWCASE_VIDEOS: readonly ShowcaseVideoAsset[] = [
   {
     id: 'hero-1',
     label: 'Pearl & Kundan Bridal Grace',
-    streamUrl: '/uploads/videos/hero/hero-1-stream.mp4?v=2',
-    lowBandwidthUrl: '/uploads/videos/hero/hero-1-2g.mp4?v=2',
+    heroStreamUrl: '/uploads/videos/hero/hero-1-butter.mp4',
+    heroMobileUrl: '/uploads/videos/hero/hero-1-butter-mobile.mp4',
+    streamUrl: '/uploads/videos/hero/hero-1-hd.mp4?v=3',
+    lowBandwidthUrl: '/uploads/videos/hero/hero-1-hd-lite.mp4?v=3',
     sourceUrl: '/assets/aistudio/VN20261211_110650_e69331d8.mp4',
-    posterWebpUrl: '/uploads/videos/hero/hero-1-new-poster.webp',
-    durationSec: 6.97,
+    posterWebpUrl: '/uploads/videos/hero/hero-1-poster-hd.webp',
+    durationSec: 7.08,
     aspectRatio: '9:16',
   },
   {
     id: 'hero-2',
     label: 'Diamond & Ruby Evening Radiance',
-    streamUrl: '/uploads/videos/hero/hero-2-stream.mp4',
-    lowBandwidthUrl: '/uploads/videos/hero/hero-2-2g.mp4',
+    heroStreamUrl: '/uploads/videos/hero/hero-2-butter.mp4',
+    heroMobileUrl: '/uploads/videos/hero/hero-2-butter-mobile.mp4',
+    streamUrl: '/uploads/videos/hero/hero-2-hd.mp4?v=3',
+    lowBandwidthUrl: '/uploads/videos/hero/hero-2-hd-lite.mp4?v=3',
     sourceUrl: '/assets/aistudio/VN20261211_111154_60274b03.mp4',
-    posterWebpUrl: '/uploads/videos/hero/hero-2-new-poster.webp',
-    durationSec: 13.0,
+    posterWebpUrl: '/uploads/videos/hero/hero-2-poster-hd.webp',
+    durationSec: 7.17,
     aspectRatio: '9:16',
   },
   {
     id: 'hero-3',
     label: 'Crystal & AD Teardrop Elegance',
-    streamUrl: '/uploads/videos/hero/hero-3-stream.mp4',
-    lowBandwidthUrl: '/uploads/videos/hero/hero-3-2g.mp4',
+    heroStreamUrl: '/uploads/videos/hero/hero-3-butter.mp4',
+    heroMobileUrl: '/uploads/videos/hero/hero-3-butter-mobile.mp4',
+    streamUrl: '/uploads/videos/hero/hero-3-hd.mp4?v=3',
+    lowBandwidthUrl: '/uploads/videos/hero/hero-3-hd-lite.mp4?v=3',
     sourceUrl: '/assets/aistudio/VN20261211_111128_62442d34.mp4',
-    posterWebpUrl: '/uploads/videos/hero/hero-3-new-poster.webp',
-    durationSec: 8.75,
+    posterWebpUrl: '/uploads/videos/hero/hero-3-poster-hd.webp',
+    durationSec: 7.17,
     aspectRatio: '9:16',
   },
   {
     id: 'hero-4',
     label: 'Lakshmi Mata Antique Temple Couture',
-    streamUrl: '/uploads/videos/hero/hero-4-stream.mp4',
-    lowBandwidthUrl: '/uploads/videos/hero/hero-4-2g.mp4',
+    heroStreamUrl: '/uploads/videos/hero/hero-4-butter.mp4',
+    heroMobileUrl: '/uploads/videos/hero/hero-4-butter-mobile.mp4',
+    streamUrl: '/uploads/videos/hero/hero-4-hd.mp4?v=3',
+    lowBandwidthUrl: '/uploads/videos/hero/hero-4-hd-lite.mp4?v=3',
     sourceUrl: '/assets/aistudio/VN20261211_111252_2cc265a1.mp4',
-    posterWebpUrl: '/uploads/videos/hero/hero-4-new-poster.webp',
-    durationSec: 10.0,
+    posterWebpUrl: '/uploads/videos/hero/hero-4-poster-hd.webp',
+    durationSec: 7.17,
     aspectRatio: '9:16',
   },
 ] as const;
@@ -65,9 +77,9 @@ export const DEFAULT_STOREFRONT_CONFIG: StorefrontConfig = {
     {
       id: 'hero-1',
       mediaType: 'video',
-      videoUrl: HERO_SHOWCASE_VIDEOS[0].streamUrl,
-      lowBandwidthVideoUrl: HERO_SHOWCASE_VIDEOS[0].lowBandwidthUrl,
-      sourceVideoUrl: HERO_SHOWCASE_VIDEOS[0].sourceUrl,
+      videoUrl: HERO_SHOWCASE_VIDEOS[0].heroStreamUrl,
+      lowBandwidthVideoUrl: HERO_SHOWCASE_VIDEOS[0].heroMobileUrl,
+      sourceVideoUrl: HERO_SHOWCASE_VIDEOS[0].streamUrl,
       posterWebpUrl: HERO_SHOWCASE_VIDEOS[0].posterWebpUrl,
       imageUrl: '/uploads/images/webp/1796489557631_d0464254.webp',
       subjectFocusY: 50,
@@ -82,9 +94,9 @@ export const DEFAULT_STOREFRONT_CONFIG: StorefrontConfig = {
     {
       id: 'hero-2',
       mediaType: 'video',
-      videoUrl: HERO_SHOWCASE_VIDEOS[1].streamUrl,
-      lowBandwidthVideoUrl: HERO_SHOWCASE_VIDEOS[1].lowBandwidthUrl,
-      sourceVideoUrl: HERO_SHOWCASE_VIDEOS[1].sourceUrl,
+      videoUrl: HERO_SHOWCASE_VIDEOS[1].heroStreamUrl,
+      lowBandwidthVideoUrl: HERO_SHOWCASE_VIDEOS[1].heroMobileUrl,
+      sourceVideoUrl: HERO_SHOWCASE_VIDEOS[1].streamUrl,
       posterWebpUrl: HERO_SHOWCASE_VIDEOS[1].posterWebpUrl,
       imageUrl: '/uploads/images/webp/1796489557545_f83e337c.webp',
       subjectFocusY: 50,
@@ -99,9 +111,9 @@ export const DEFAULT_STOREFRONT_CONFIG: StorefrontConfig = {
     {
       id: 'hero-3',
       mediaType: 'video',
-      videoUrl: HERO_SHOWCASE_VIDEOS[2].streamUrl,
-      lowBandwidthVideoUrl: HERO_SHOWCASE_VIDEOS[2].lowBandwidthUrl,
-      sourceVideoUrl: HERO_SHOWCASE_VIDEOS[2].sourceUrl,
+      videoUrl: HERO_SHOWCASE_VIDEOS[2].heroStreamUrl,
+      lowBandwidthVideoUrl: HERO_SHOWCASE_VIDEOS[2].heroMobileUrl,
+      sourceVideoUrl: HERO_SHOWCASE_VIDEOS[2].streamUrl,
       posterWebpUrl: HERO_SHOWCASE_VIDEOS[2].posterWebpUrl,
       imageUrl: '/uploads/images/webp/1796489557579_d735b769.webp',
       subjectFocusY: 50,
@@ -116,9 +128,9 @@ export const DEFAULT_STOREFRONT_CONFIG: StorefrontConfig = {
     {
       id: 'hero-4',
       mediaType: 'video',
-      videoUrl: HERO_SHOWCASE_VIDEOS[3].streamUrl,
-      lowBandwidthVideoUrl: HERO_SHOWCASE_VIDEOS[3].lowBandwidthUrl,
-      sourceVideoUrl: HERO_SHOWCASE_VIDEOS[3].sourceUrl,
+      videoUrl: HERO_SHOWCASE_VIDEOS[3].heroStreamUrl,
+      lowBandwidthVideoUrl: HERO_SHOWCASE_VIDEOS[3].heroMobileUrl,
+      sourceVideoUrl: HERO_SHOWCASE_VIDEOS[3].streamUrl,
       posterWebpUrl: HERO_SHOWCASE_VIDEOS[3].posterWebpUrl,
       imageUrl: '/uploads/images/webp/1796489557264_c8f89dae.webp',
       subjectFocusY: 50,
@@ -128,7 +140,7 @@ export const DEFAULT_STOREFRONT_CONFIG: StorefrontConfig = {
       subtitle:
         'Sacred antique gold-tone Lakshmi motifs crafted for timeless bridal grandeur.',
       ctaLabel: 'EXPLORE TEMPLE JEWELLERY',
-      destination: 'category:Temple Jewellery',
+      destination: 'category:Heavy Temple Jewellery',
     },
   ],
   promoBanner1: {

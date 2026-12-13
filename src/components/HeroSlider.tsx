@@ -11,34 +11,101 @@ interface HeroSliderProps {
 type PlaybackStatus = 'loading' | 'playing' | 'paused' | 'fallback';
 
 const SLIDE_INTERVAL_MS = 6000;
-const CROSSFADE_DURATION_MS = 700;
-const NEXT_PRELOAD_DELAY_MS = 1400;
-const NEXT_PRELOAD_DELAY_2G_MS = 2000;
-const MAX_NEXT_BUFFER_WAIT_MS = 2200;
+const CROSSFADE_DURATION_MS = 600;
+const BLOB_FETCH_DELAY_MS = 1100;
+const MOUNT_NEXT_DECODER_AFTER_MS = 3800;
+const MAX_NEXT_BUFFER_WAIT_MS = 2400;
+const MAX_INITIAL_LOAD_GUARD_MS = 5000;
 const MIN_SEAMLESS_DURATION_SEC = (SLIDE_INTERVAL_MS + CROSSFADE_DURATION_MS + 150) / 1000;
 
-function detectLowBandwidth(): boolean {
-  if (typeof navigator === 'undefined') return false;
+/**
+ * Module-scoped in-memory Blob URL cache so every hero video is downloaded ONCE
+ * sequentially and subsequently plays 100% from local RAM — zero network re-fetching,
+ * zero Range-request stalling, and instant 0:00 cueing on every loop.
+ * Populating this cache NEVER calls React setState so active playback experiences zero re-renders.
+ */
+const blobUrlCache = new Map<string, string>();
+const inFlightPrefetches = new Map<string, Promise<string | null>>();
+
+function prefetchVideoToBlob(url: string): Promise<string | null> {
+  if (!url || typeof window === 'undefined' || typeof fetch === 'undefined') {
+    return Promise.resolve(null);
+  }
+  const cached = blobUrlCache.get(url);
+  if (cached) return Promise.resolve(cached);
+
+  const existing = inFlightPrefetches.get(url);
+  if (existing) return existing;
+
+  const task = fetch(url, { credentials: 'same-origin' })
+    .then((res) => {
+      if (!res.ok) return null;
+      return res.blob();
+    })
+    .then((blob) => {
+      if (!blob || blob.size === 0) return null;
+      const objUrl = URL.createObjectURL(blob);
+      blobUrlCache.set(url, objUrl);
+      return objUrl;
+    })
+    .catch(() => null)
+    .finally(() => {
+      inFlightPrefetches.delete(url);
+    });
+
+  inFlightPrefetches.set(url, task);
+  return task;
+}
+
+/**
+ * Selects the lightweight 720×1280 Mobile HD tier (~1.05 MB, Main@3.1, zero B-frames)
+ * on phones or moderate/slower connections, and the 1080×1920 Full HD tier (~1.99 MB,
+ * High@4.0, zero B-frames) on desktop/tablet/fast networks.
+ */
+function shouldUseMobileStream(): boolean {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
+
   const conn = (
     navigator as Navigator & {
-      connection?: { saveData?: boolean; effectiveType?: string };
+      connection?: {
+        saveData?: boolean;
+        effectiveType?: string;
+        downlink?: number;
+      };
     }
   ).connection;
-  if (!conn) return false;
-  return Boolean(
-    conn.saveData ||
+
+  if (conn) {
+    const slowDownlink =
+      typeof conn.downlink === 'number' && conn.downlink > 0 && conn.downlink < 4.5;
+    if (
+      conn.saveData ||
       conn.effectiveType === 'slow-2g' ||
-      conn.effectiveType === '2g'
-  );
+      conn.effectiveType === '2g' ||
+      conn.effectiveType === '3g' ||
+      slowDownlink
+    ) {
+      return true;
+    }
+  }
+
+  if (window.innerWidth <= 640) return true;
+
+  const isSmallViewport = window.innerWidth <= 768;
+  const isCoarsePointer =
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(pointer: coarse)').matches;
+
+  return isSmallViewport && isCoarsePointer;
 }
 
 function getSlideVideoCandidates(
   slide: HeroSlide,
-  lowBandwidth: boolean
+  preferMobile: boolean
 ): string[] {
-  const raw = lowBandwidth
+  const raw = preferMobile
     ? [slide.lowBandwidthVideoUrl, slide.videoUrl, slide.sourceVideoUrl]
-    : [slide.videoUrl, slide.sourceVideoUrl, slide.lowBandwidthVideoUrl];
+    : [slide.videoUrl, slide.lowBandwidthVideoUrl, slide.sourceVideoUrl];
   const unique: string[] = [];
   for (const url of raw) {
     if (url && !unique.includes(url)) {
@@ -51,11 +118,53 @@ function getSlideVideoCandidates(
 function applySafePlaybackRate(vid: HTMLVideoElement): void {
   const dur = vid.duration;
   if (Number.isFinite(dur) && dur > 0.5 && dur < MIN_SEAMLESS_DURATION_SEC) {
-    // Smooth cinematic slow-glide so a shorter fallback never ends or restarts inside the 6s slot
-    vid.playbackRate = Math.max(0.65, dur / (MIN_SEAMLESS_DURATION_SEC + 0.1));
+    vid.playbackRate = Math.max(0.72, dur / (MIN_SEAMLESS_DURATION_SEC + 0.1));
   } else if (vid.playbackRate !== 1) {
     vid.playbackRate = 1;
   }
+}
+
+/**
+ * Waits until a newly started video has decoded & presented its first real active motion frame
+ * (or at most 80ms), guaranteeing the incoming layer enters the crossfade already moving smoothly.
+ */
+function waitForFirstMotionFrame(
+  vid: HTMLVideoElement,
+  callback: () => void
+): () => void {
+  let done = false;
+  let rafId: number | null = null;
+  let rvfId: number | null = null;
+  const finish = () => {
+    if (done) return;
+    done = true;
+    window.clearTimeout(capTimer);
+    callback();
+  };
+
+  const capTimer = window.setTimeout(finish, 80);
+
+  const rvfcVid = vid as HTMLVideoElement & {
+    requestVideoFrameCallback?: (cb: () => void) => number;
+    cancelVideoFrameCallback?: (id: number) => void;
+  };
+
+  if (typeof rvfcVid.requestVideoFrameCallback === 'function') {
+    rvfId = rvfcVid.requestVideoFrameCallback(() => finish());
+  } else {
+    rafId = window.requestAnimationFrame(() => {
+      rafId = window.requestAnimationFrame(() => finish());
+    });
+  }
+
+  return () => {
+    done = true;
+    window.clearTimeout(capTimer);
+    if (rafId !== null) window.cancelAnimationFrame(rafId);
+    if (rvfId !== null && typeof rvfcVid.cancelVideoFrameCallback === 'function') {
+      rvfcVid.cancelVideoFrameCallback(rvfId);
+    }
+  };
 }
 
 const HeroSliderInner: React.FC<HeroSliderProps> = ({
@@ -66,7 +175,7 @@ const HeroSliderInner: React.FC<HeroSliderProps> = ({
   const rawSlides = propSlides ?? config.heroSlides;
   const onNavigateDestination = propNavigate ?? navigateByDestination;
 
-  // Stabilize slide identity so unrelated cloud config refreshes with identical URLs never restart playback
+  // Stabilize slide identity so unrelated cloud config refreshes never interrupt playback
   const slidesSignature = rawSlides
     .map(
       (s) =>
@@ -85,21 +194,17 @@ const HeroSliderInner: React.FC<HeroSliderProps> = ({
   const [isPageVisible, setIsPageVisible] = useState(
     typeof document === 'undefined' ? true : !document.hidden
   );
-  const [lowBandwidth] = useState<boolean>(() => detectLowBandwidth());
+  const [preferMobile] = useState<boolean>(() => shouldUseMobileStream());
 
-  // Progressive one-time mounting: mount ONLY active slide initially, then preload ONLY next slide
-  const [mountedIds, setMountedIds] = useState<Record<string, boolean>>(() => {
-    const firstId = slides[0]?.id;
-    return firstId ? { [firstId]: true } : {};
-  });
-  const [preloadingId, setPreloadingId] = useState<string | null>(null);
+  // Strictly at most 2 <video> elements ever exist in DOM (active + either exiting or preloading next)
+  const [preloadNextId, setPreloadNextId] = useState<string | null>(null);
   const [readyMap, setReadyMap] = useState<Record<string, boolean>>({});
   const [errorMap, setErrorMap] = useState<Record<string, boolean>>({});
   const [sourceAttemptMap, setSourceAttemptMap] = useState<Record<string, number>>({});
 
-  // Single-controller refs (no overlapping timers, no stale closures, no unintended restarts)
   const sectionRef = useRef<HTMLElement | null>(null);
   const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
+  const mountedSrcRef = useRef<Record<string, string>>({});
   const touchStartX = useRef<number | null>(null);
 
   const slidesRef = useRef<HeroSlide[]>(slides);
@@ -120,9 +225,6 @@ const HeroSliderInner: React.FC<HeroSliderProps> = ({
   const canPlayRef = useRef(canPlay);
   canPlayRef.current = canPlay;
 
-  const readyMapRef = useRef(readyMap);
-  readyMapRef.current = readyMap;
-
   const errorMapRef = useRef(errorMap);
   errorMapRef.current = errorMap;
 
@@ -131,14 +233,16 @@ const HeroSliderInner: React.FC<HeroSliderProps> = ({
   const sourceAttemptRef = useRef<Record<string, number>>({});
   const pendingTransitionIndexRef = useRef<number | null>(null);
 
-  // Authoritative timer refs — every timer is cleared before being re-created
+  // Authoritative timer & cancellation refs
   const advanceTimerRef = useRef<number | null>(null);
+  const loadGuardTimerRef = useRef<number | null>(null);
   const bufferWaitTimerRef = useRef<number | null>(null);
   const crossfadeCleanupRef = useRef<number | null>(null);
-  const cueResetTimerRef = useRef<number | null>(null);
-  const preloadTimerRef = useRef<number | null>(null);
+  const blobFetchTimerRef = useRef<number | null>(null);
+  const mountNextTimerRef = useRef<number | null>(null);
+  const cancelMotionFrameWaitRef = useRef<(() => void) | null>(null);
 
-  // Exact 6-second interval accounting across viewport/tab pause & resume
+  // Exact 6.000-second active playback interval accounting
   const remainingMsRef = useRef<number>(SLIDE_INTERVAL_MS);
   const slotStartWallMsRef = useRef<number | null>(null);
 
@@ -151,23 +255,53 @@ const HeroSliderInner: React.FC<HeroSliderProps> = ({
 
   const clearAdvanceTimers = useCallback(() => {
     clearTimer(advanceTimerRef);
+    clearTimer(loadGuardTimerRef);
     clearTimer(bufferWaitTimerRef);
     pendingTransitionIndexRef.current = null;
   }, []);
 
+  /**
+   * Resolves the video URL for a mounted slide and locks it in mountedSrcRef while mounted,
+   * so an actively playing <video> NEVER reloads or swaps its src attribute mid-playback.
+   */
+  const getLockedSlideSrc = useCallback(
+    (slide: HeroSlide, shouldMount: boolean): string => {
+      const attemptIdx = sourceAttemptMap[slide.id] ?? 0;
+      const attemptKey = `${slide.id}::${attemptIdx}`;
+      if (!shouldMount) {
+        delete mountedSrcRef.current[attemptKey];
+        delete mountedSrcRef.current[slide.id];
+        return '';
+      }
+      const existingLocked = mountedSrcRef.current[attemptKey];
+      if (existingLocked) return existingLocked;
+
+      const candidates = getSlideVideoCandidates(slide, preferMobile);
+      const networkUrl = candidates[attemptIdx] ?? candidates[0] ?? '';
+      if (!networkUrl) return '';
+
+      // Prefer in-memory Blob URL whenever already fetched (100% RAM playback, zero network stall)
+      const chosen = blobUrlCache.get(networkUrl) ?? networkUrl;
+      mountedSrcRef.current[attemptKey] = chosen;
+      mountedSrcRef.current[slide.id] = chosen;
+      return chosen;
+    },
+    [preferMobile, sourceAttemptMap]
+  );
+
   const safePlayVideo = useCallback(
-    (vid: HTMLVideoElement, slideId: string, resetToStart: boolean) => {
+    (vid: HTMLVideoElement, slideId: string, resetToStart: boolean): Promise<boolean> => {
       vid.muted = true;
       vid.defaultMuted = true;
       applySafePlaybackRate(vid);
 
       if (resetToStart) {
         try {
-          if (vid.readyState >= 1 && vid.currentTime > 0.12) {
+          if (vid.readyState >= 1 && vid.currentTime > 0.08) {
             vid.currentTime = 0;
           }
         } catch {
-          // Ignore seek errors before metadata is loaded
+          // Ignore seek before metadata
         }
       }
 
@@ -175,36 +309,38 @@ const HeroSliderInner: React.FC<HeroSliderProps> = ({
         if (slidesRef.current[activeIndexRef.current]?.id === slideId) {
           setPlaybackStatus('playing');
         }
-        return;
+        return Promise.resolve(true);
       }
 
       try {
         const playPromise = vid.play();
         if (playPromise && typeof playPromise.then === 'function') {
-          playPromise
+          return playPromise
             .then(() => {
               if (slidesRef.current[activeIndexRef.current]?.id === slideId) {
                 setPlaybackStatus('playing');
               }
+              return true;
             })
             .catch(() => {
-              // Autoplay restriction or transient abort: crisp WebP poster remains visible,
-              // and onCanPlay will retry automatically once buffered.
               if (slidesRef.current[activeIndexRef.current]?.id === slideId) {
                 setPlaybackStatus(vid.readyState >= 2 ? 'fallback' : 'loading');
               }
+              return false;
             });
         }
+        return Promise.resolve(true);
       } catch {
         if (slidesRef.current[activeIndexRef.current]?.id === slideId) {
           setPlaybackStatus('fallback');
         }
+        return Promise.resolve(false);
       }
     },
     []
   );
 
-  // Single authoritative transition handler (pure state transitions, never invoked inside state updaters)
+  // Single authoritative transition handler using outgoing-on-top crossfade (ZERO opacity:0 decoder throttling!)
   const transitionToIndex = useCallback(
     (targetIdx: number) => {
       const list = slidesRef.current;
@@ -216,104 +352,107 @@ const HeroSliderInner: React.FC<HeroSliderProps> = ({
       if (normalized === currentIdx) return;
 
       clearAdvanceTimers();
-      clearTimer(preloadTimerRef);
+      clearTimer(blobFetchTimerRef);
+      clearTimer(mountNextTimerRef);
       clearTimer(crossfadeCleanupRef);
-      clearTimer(cueResetTimerRef);
-
-      // If an earlier exiting slide was still mid-fade (e.g. rapid manual clicks), pause & cue it now
-      const priorExitingIdx = exitingIndexRef.current;
-      if (
-        priorExitingIdx !== null &&
-        priorExitingIdx !== currentIdx &&
-        priorExitingIdx !== normalized
-      ) {
-        const priorSlide = list[priorExitingIdx];
-        const priorVid = priorSlide ? videoRefs.current[priorSlide.id] : null;
-        if (priorVid) {
-          priorVid.pause();
-          try {
-            if (priorVid.readyState >= 1) priorVid.currentTime = 0;
-          } catch {
-            // Ignore
-          }
-        }
+      if (cancelMotionFrameWaitRef.current) {
+        cancelMotionFrameWaitRef.current();
+        cancelMotionFrameWaitRef.current = null;
       }
 
       const incomingSlide = list[normalized];
       const outgoingSlide = list[currentIdx];
 
-      // Ensure incoming slide video element is mounted immediately
-      if (incomingSlide?.id) {
-        setMountedIds((prev) =>
-          prev[incomingSlide.id] ? prev : { ...prev, [incomingSlide.id]: true }
-        );
-      }
+      const commitVisualCrossfade = () => {
+        // Reset exact 6.000s clock for the incoming slide
+        remainingMsRef.current = SLIDE_INTERVAL_MS;
+        slotStartWallMsRef.current = null;
 
-      // Reset interval accounting to full 6.000s for the incoming slide
-      remainingMsRef.current = SLIDE_INTERVAL_MS;
-      slotStartWallMsRef.current = null;
+        const nextCycle = cycleIdRef.current + 1;
+        cycleIdRef.current = nextCycle;
 
-      // Advance cycle ID synchronously so playback effect never double-seeks an already-started video
-      const nextCycle = cycleIdRef.current + 1;
-      cycleIdRef.current = nextCycle;
+        activeIndexRef.current = normalized;
+        exitingIndexRef.current = currentIdx;
 
-      // Update active refs synchronously before kicking off incoming video
-      activeIndexRef.current = normalized;
-      exitingIndexRef.current = currentIdx;
+        setExitingIndex(currentIdx);
+        setActiveIndex(normalized);
+        setIsTransitioning(true);
+        setPreloadNextId(null);
+        setCycleId(nextCycle);
 
-      setExitingIndex(currentIdx);
-      setActiveIndex(normalized);
-      setIsTransitioning(true);
-      setPreloadingId(null);
-      setCycleId(nextCycle);
+        const incomingVid = incomingSlide ? videoRefs.current[incomingSlide.id] : null;
+        if (
+          incomingSlide &&
+          incomingSlide.mediaType === 'video' &&
+          !errorMapRef.current[incomingSlide.id] &&
+          canPlayRef.current
+        ) {
+          if (incomingVid) {
+            startedCycleRef.current = nextCycle;
+            if (!incomingVid.paused && !incomingVid.ended) {
+              setPlaybackStatus('playing');
+            } else {
+              void safePlayVideo(incomingVid, incomingSlide.id, true);
+            }
+          } else {
+            setPlaybackStatus('loading');
+          }
+        } else {
+          setPlaybackStatus('fallback');
+        }
 
-      // Pre-start incoming video immediately if already mounted & buffered so crossfade begins in motion
+        // Release outgoing video hardware decoder cleanly once the 600ms crossfade is 100% finished
+        crossfadeCleanupRef.current = window.setTimeout(() => {
+          crossfadeCleanupRef.current = null;
+          if (outgoingSlide) {
+            const outgoingVid = videoRefs.current[outgoingSlide.id];
+            const latestActiveId = slidesRef.current[activeIndexRef.current]?.id;
+            if (outgoingSlide.id !== latestActiveId) {
+              if (outgoingVid) {
+                outgoingVid.pause();
+              }
+              delete mountedSrcRef.current[outgoingSlide.id];
+              delete mountedSrcRef.current[
+                `${outgoingSlide.id}::${sourceAttemptRef.current[outgoingSlide.id] ?? 0}`
+              ];
+              setReadyMap((prev) =>
+                prev[outgoingSlide.id] ? { ...prev, [outgoingSlide.id]: false } : prev
+              );
+            }
+          }
+          exitingIndexRef.current = null;
+          setExitingIndex(null);
+          setIsTransitioning(false);
+        }, CROSSFADE_DURATION_MS + 40);
+      };
+
+      // Pre-roll incoming video AT opacity:1 (behind opaque z-20 outgoing slide!) so GPU hardware
+      // decoding runs unthrottled and frame 1 of the crossfade is already smoothly in motion.
+      const incomingVid = incomingSlide ? videoRefs.current[incomingSlide.id] : null;
       if (
         incomingSlide &&
+        incomingVid &&
         incomingSlide.mediaType === 'video' &&
         !errorMapRef.current[incomingSlide.id] &&
-        canPlayRef.current
+        canPlayRef.current &&
+        incomingVid.readyState >= 2
       ) {
-        const incomingVid = videoRefs.current[incomingSlide.id];
-        if (incomingVid) {
-          startedCycleRef.current = nextCycle;
-          safePlayVideo(incomingVid, incomingSlide.id, true);
-        } else {
-          setPlaybackStatus('loading');
-        }
-      } else {
-        setPlaybackStatus('fallback');
-      }
-
-      // After crossfade completes, hide outgoing slide and quietly pause + cue it to 0:00 off-screen
-      crossfadeCleanupRef.current = window.setTimeout(() => {
-        crossfadeCleanupRef.current = null;
-        exitingIndexRef.current = null;
-        setExitingIndex(null);
-        setIsTransitioning(false);
-
-        if (outgoingSlide) {
-          const outgoingVid = videoRefs.current[outgoingSlide.id];
-          const currentlyActiveId = slidesRef.current[activeIndexRef.current]?.id;
-          if (outgoingVid && outgoingSlide.id !== currentlyActiveId) {
-            outgoingVid.pause();
-            // Reset currentTime to 0 after outgoing layer is hidden (z-0 opacity-0) so next loop starts instantaneously
-            cueResetTimerRef.current = window.setTimeout(() => {
-              cueResetTimerRef.current = null;
-              const latestActiveId = slidesRef.current[activeIndexRef.current]?.id;
-              if (outgoingSlide.id !== latestActiveId) {
-                try {
-                  if (outgoingVid.readyState >= 1) {
-                    outgoingVid.currentTime = 0;
-                  }
-                } catch {
-                  // Ignore
-                }
+        void safePlayVideo(incomingVid, incomingSlide.id, true).then((started) => {
+          if (started) {
+            cancelMotionFrameWaitRef.current = waitForFirstMotionFrame(
+              incomingVid,
+              () => {
+                cancelMotionFrameWaitRef.current = null;
+                commitVisualCrossfade();
               }
-            }, 80);
+            );
+          } else {
+            commitVisualCrossfade();
           }
-        }
-      }, CROSSFADE_DURATION_MS + 60);
+        });
+      } else {
+        commitVisualCrossfade();
+      }
     },
     [clearAdvanceTimers, safePlayVideo]
   );
@@ -333,17 +472,21 @@ const HeroSliderInner: React.FC<HeroSliderProps> = ({
     [transitionToIndex]
   );
 
-  // Cleanup all timers on unmount
+  // Clean up all timers on unmount
   useEffect(() => {
     return () => {
       clearAdvanceTimers();
       clearTimer(crossfadeCleanupRef);
-      clearTimer(cueResetTimerRef);
-      clearTimer(preloadTimerRef);
+      clearTimer(blobFetchTimerRef);
+      clearTimer(mountNextTimerRef);
+      if (cancelMotionFrameWaitRef.current) {
+        cancelMotionFrameWaitRef.current();
+        cancelMotionFrameWaitRef.current = null;
+      }
     };
   }, [clearAdvanceTimers]);
 
-  // Pause hero playback when browser tab is hidden to conserve mobile CPU/battery
+  // Pause hero playback when browser tab is hidden
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const handleVisibility = () => setIsPageVisible(!document.hidden);
@@ -352,7 +495,7 @@ const HeroSliderInner: React.FC<HeroSliderProps> = ({
       document.removeEventListener('visibilitychange', handleVisibility);
   }, []);
 
-  // Pause hero playback cleanly when scrolled out of viewport (without restarting on return)
+  // Pause cleanly when scrolled out of viewport (resume seamlessly on scroll back without restarting)
   useEffect(() => {
     const el = sectionRef.current;
     if (!el || typeof IntersectionObserver === 'undefined') return;
@@ -368,65 +511,74 @@ const HeroSliderInner: React.FC<HeroSliderProps> = ({
   }, []);
 
   const activeSlideId = activeSlide?.id ?? '';
-  const activeIsMounted = Boolean(activeSlideId && mountedIds[activeSlideId]);
   const activeHasError = Boolean(activeSlideId && errorMap[activeSlideId]);
 
-  // Progressive preloading: mount & buffer ONLY the single next slide well before 6s finishes
+  // Zero-contention background RAM caching & late-stage single-next-slide decoder mounting:
+  // 1) Wait 1.1s so current slide gets 100% network/CPU/GPU priority on startup.
+  // 2) Fetch next video into RAM Blob cache silently (ZERO React re-render!).
+  // 3) Mount the single next <video> element at t=3.8s (only 2.2s before transition, already in RAM).
   useEffect(() => {
-    clearTimer(preloadTimerRef);
+    clearTimer(blobFetchTimerRef);
+    clearTimer(mountNextTimerRef);
+    if (count <= 1 || !canPlay || isTransitioning) return;
+
     const list = slidesRef.current;
     const active = list[safeIndex];
-    if (active?.id) {
-      setMountedIds((prev) =>
-        prev[active.id] ? prev : { ...prev, [active.id]: true }
-      );
-    }
-
-    if (list.length <= 1 || !canPlay) return;
     const upcoming = list[nextIndex];
     if (!upcoming || upcoming.id === active?.id || upcoming.mediaType !== 'video') {
       return;
     }
 
-    preloadTimerRef.current = window.setTimeout(() => {
-      preloadTimerRef.current = null;
-      setMountedIds((prev) =>
-        prev[upcoming.id] ? prev : { ...prev, [upcoming.id]: true }
-      );
-      setPreloadingId(upcoming.id);
+    let cancelled = false;
+    const primaryNextUrl = getSlideVideoCandidates(upcoming, preferMobile)[0] ?? '';
 
-      // Gently ensure already-mounted upcoming video is cued at 0:00 and ready to play
-      const nextVid = videoRefs.current[upcoming.id];
-      if (nextVid && upcoming.id !== slidesRef.current[activeIndexRef.current]?.id) {
-        if (nextVid.preload !== 'auto') {
-          nextVid.preload = 'auto';
+    // Step 1: Quietly fetch next slide (and then slide after next) into RAM Blob cache with ZERO setState
+    blobFetchTimerRef.current = window.setTimeout(() => {
+      blobFetchTimerRef.current = null;
+      if (cancelled) return;
+
+      const warmAfterNext = () => {
+        if (cancelled) return;
+        const afterNext = list[(nextIndex + 1) % list.length];
+        const afterUrl =
+          afterNext && afterNext.id !== active?.id && afterNext.id !== upcoming.id
+            ? getSlideVideoCandidates(afterNext, preferMobile)[0]
+            : '';
+        if (afterUrl && !blobUrlCache.has(afterUrl)) {
+          void prefetchVideoToBlob(afterUrl);
         }
-        if (nextVid.readyState === 0) {
-          try {
-            nextVid.load();
-          } catch {
-            // Ignore
-          }
-        } else if (nextVid.currentTime > 0.12 && nextVid.paused) {
-          try {
-            nextVid.currentTime = 0;
-          } catch {
-            // Ignore
-          }
-        }
+      };
+
+      if (primaryNextUrl && !blobUrlCache.has(primaryNextUrl)) {
+        void prefetchVideoToBlob(primaryNextUrl).then(() => {
+          warmAfterNext();
+        });
+      } else {
+        warmAfterNext();
       }
-    }, lowBandwidth ? NEXT_PRELOAD_DELAY_2G_MS : NEXT_PRELOAD_DELAY_MS);
+    }, BLOB_FETCH_DELAY_MS);
 
-    return () => clearTimer(preloadTimerRef);
-  }, [safeIndex, nextIndex, cycleId, canPlay, lowBandwidth]);
+    // Step 2: Mount the single next <video> decoder at t=3.8s behind the opaque active slide
+    mountNextTimerRef.current = window.setTimeout(() => {
+      mountNextTimerRef.current = null;
+      if (!cancelled) {
+        setPreloadNextId(upcoming.id);
+      }
+    }, MOUNT_NEXT_DECODER_AFTER_MS);
 
-  // Authoritative playback controller for the active video ONLY.
-  // Deliberately excludes exitingIndex, isTransitioning, and raw slides array to guarantee ZERO mid-slot restarts.
+    return () => {
+      cancelled = true;
+      clearTimer(blobFetchTimerRef);
+      clearTimer(mountNextTimerRef);
+    };
+  }, [safeIndex, nextIndex, cycleId, count, canPlay, isTransitioning, preferMobile]);
+
+  // Authoritative active video playback controller (never restarts mid-slot!)
   useEffect(() => {
     const active = slidesRef.current[safeIndex];
     if (!active) return;
 
-    // Pause every non-active, non-exiting video immediately
+    // Ensure every non-active, non-exiting video stays paused so only the required video plays
     slidesRef.current.forEach((s, idx) => {
       if (idx === safeIndex || idx === exitingIndexRef.current) return;
       const vid = videoRefs.current[s.id];
@@ -454,32 +606,48 @@ const HeroSliderInner: React.FC<HeroSliderProps> = ({
       return;
     }
 
-    // Start from 0:00 ONLY once per cycle; resuming from scroll/tab pause NEVER resets currentTime!
     const isFreshCycleStart = startedCycleRef.current !== cycleId;
     if (isFreshCycleStart) {
       startedCycleRef.current = cycleId;
     }
 
-    safePlayVideo(activeVid, active.id, isFreshCycleStart);
-  }, [safeIndex, cycleId, canPlay, activeIsMounted, activeHasError, safePlayVideo]);
+    void safePlayVideo(activeVid, active.id, isFreshCycleStart);
+  }, [safeIndex, cycleId, canPlay, activeHasError, safePlayVideo]);
 
-  // Single authoritative 6-second rotation timer with intelligent next-video readiness handoff
+  // Exact 6.000-second rotation timer synchronized to real playback status
   useEffect(() => {
     clearAdvanceTimers();
-
     if (count <= 1) return;
 
     if (!canPlay) {
-      // Save remaining interval time so scrolling back resumes smoothly without restarting
       if (slotStartWallMsRef.current !== null) {
         const elapsed = Date.now() - slotStartWallMsRef.current;
-        remainingMsRef.current = Math.max(1200, remainingMsRef.current - elapsed);
+        remainingMsRef.current = Math.max(1000, remainingMsRef.current - elapsed);
         slotStartWallMsRef.current = null;
       }
       return;
     }
 
-    const waitMs = Math.max(250, remainingMsRef.current);
+    if (playbackStatus === 'loading') {
+      if (slotStartWallMsRef.current !== null) {
+        const elapsed = Date.now() - slotStartWallMsRef.current;
+        remainingMsRef.current = Math.max(1000, remainingMsRef.current - elapsed);
+        slotStartWallMsRef.current = null;
+      }
+      loadGuardTimerRef.current = window.setTimeout(() => {
+        loadGuardTimerRef.current = null;
+        if (canPlayRef.current) {
+          setPlaybackStatus((curr) => (curr === 'loading' ? 'fallback' : curr));
+        }
+      }, MAX_INITIAL_LOAD_GUARD_MS);
+      return () => clearAdvanceTimers();
+    }
+
+    if (playbackStatus !== 'playing' && playbackStatus !== 'fallback') {
+      return;
+    }
+
+    const waitMs = Math.max(200, remainingMsRef.current);
     slotStartWallMsRef.current = Date.now();
 
     advanceTimerRef.current = window.setTimeout(() => {
@@ -497,20 +665,16 @@ const HeroSliderInner: React.FC<HeroSliderProps> = ({
         !targetSlide ||
         targetSlide.mediaType !== 'video' ||
         Boolean(errorMapRef.current[targetSlide.id]) ||
-        Boolean(readyMapRef.current[targetSlide.id]) ||
-        Boolean(targetVid && targetVid.readyState >= 2);
+        Boolean(targetVid && targetVid.readyState >= 3);
 
       if (targetIsReady) {
         transitionToIndex(targetIdx);
         return;
       }
 
-      // Next video is still buffering on slow network: ensure mounted & wait briefly for canplay
+      // Next slide still buffering on very slow network: ensure mounted and wait briefly for canplay
       if (targetSlide?.id) {
-        setMountedIds((prev) =>
-          prev[targetSlide.id] ? prev : { ...prev, [targetSlide.id]: true }
-        );
-        setPreloadingId(targetSlide.id);
+        setPreloadNextId(targetSlide.id);
       }
 
       pendingTransitionIndexRef.current = targetIdx;
@@ -518,7 +682,6 @@ const HeroSliderInner: React.FC<HeroSliderProps> = ({
         bufferWaitTimerRef.current = null;
         if (pendingTransitionIndexRef.current === targetIdx && canPlayRef.current) {
           pendingTransitionIndexRef.current = null;
-          // Graceful fallback onto crisp WebP poster so slow 2G never freezes the carousel
           transitionToIndex(targetIdx);
         }
       }, MAX_NEXT_BUFFER_WAIT_MS);
@@ -527,7 +690,7 @@ const HeroSliderInner: React.FC<HeroSliderProps> = ({
     return () => {
       clearAdvanceTimers();
     };
-  }, [safeIndex, cycleId, count, canPlay, clearAdvanceTimers, transitionToIndex]);
+  }, [safeIndex, cycleId, count, canPlay, playbackStatus, clearAdvanceTimers, transitionToIndex]);
 
   const handleVideoMetadata = useCallback(
     (slideId: string, vid: HTMLVideoElement) => {
@@ -540,7 +703,7 @@ const HeroSliderInner: React.FC<HeroSliderProps> = ({
         !vid.ended
       ) {
         startedCycleRef.current = cycleIdRef.current;
-        safePlayVideo(vid, slideId, false);
+        void safePlayVideo(vid, slideId, false);
       }
     },
     [safePlayVideo]
@@ -551,7 +714,6 @@ const HeroSliderInner: React.FC<HeroSliderProps> = ({
       applySafePlaybackRate(vid);
       setReadyMap((prev) => (prev[slideId] ? prev : { ...prev, [slideId]: true }));
 
-      // If this video is the currently active slide and was waiting for buffer, play immediately
       if (
         slidesRef.current[activeIndexRef.current]?.id === slideId &&
         canPlayRef.current &&
@@ -559,11 +721,14 @@ const HeroSliderInner: React.FC<HeroSliderProps> = ({
         !vid.ended
       ) {
         startedCycleRef.current = cycleIdRef.current;
-        safePlayVideo(vid, slideId, false);
+        void safePlayVideo(vid, slideId, false);
       }
 
-      // If the 6s timer was waiting for this exact next slide to buffer, transition immediately!
-      if (pendingTransitionIndexRef.current === idx && canPlayRef.current) {
+      if (
+        pendingTransitionIndexRef.current === idx &&
+        canPlayRef.current &&
+        vid.readyState >= 3
+      ) {
         clearTimer(bufferWaitTimerRef);
         pendingTransitionIndexRef.current = null;
         transitionToIndex(idx);
@@ -574,16 +739,16 @@ const HeroSliderInner: React.FC<HeroSliderProps> = ({
 
   const handleVideoError = useCallback(
     (slide: HeroSlide) => {
-      const candidates = getSlideVideoCandidates(slide, lowBandwidth);
+      const candidates = getSlideVideoCandidates(slide, preferMobile);
       const currentAttempt = sourceAttemptRef.current[slide.id] ?? 0;
       if (currentAttempt + 1 < candidates.length) {
         const nextAttempt = currentAttempt + 1;
         sourceAttemptRef.current[slide.id] = nextAttempt;
+        delete mountedSrcRef.current[slide.id];
         setSourceAttemptMap((prev) => ({ ...prev, [slide.id]: nextAttempt }));
         return;
       }
 
-      // All fallback sources exhausted — keep crisp WebP poster cleanly visible
       setErrorMap((errPrev) =>
         errPrev[slide.id] ? errPrev : { ...errPrev, [slide.id]: true }
       );
@@ -591,7 +756,7 @@ const HeroSliderInner: React.FC<HeroSliderProps> = ({
         setPlaybackStatus('fallback');
       }
     },
-    [lowBandwidth]
+    [preferMobile]
   );
 
   if (!activeSlide) return null;
@@ -618,7 +783,7 @@ const HeroSliderInner: React.FC<HeroSliderProps> = ({
         touchStartX.current = null;
       }}
     >
-      {/* 1. HERO VIDEO STAGE — Native 9:16 Luxury Frame with Seamless 700ms Crossfade & Zero Blank Frames */}
+      {/* 1. HERO VIDEO STAGE — Native 9:16 Luxury Frame with Zero-Throttle Outgoing-on-Top Crossfade */}
       <div className="relative w-full bg-[#EFE4D1] pt-4 sm:pt-6 lg:pt-8 px-4 sm:px-6">
         <div className="relative max-w-6xl mx-auto flex items-center justify-center">
           {/* Desktop Left Navigation Arrow */}
@@ -633,44 +798,69 @@ const HeroSliderInner: React.FC<HeroSliderProps> = ({
             </button>
           )}
 
-          {/* Fixed 9:16 Showcase Frame — Zero layout shift, zero stretching, zero black flashes */}
-          <div className="relative w-full max-w-[360px] sm:max-w-[420px] lg:max-w-[460px] aspect-[9/16] overflow-hidden rounded-[18px] border border-[#C0A885]/70 bg-[#E6D8C2] shadow-[0_18px_46px_rgba(52,35,22,0.14)]">
+          {/* Fixed 9:16 Showcase Frame — Isolated GPU compositor layer, zero layout shift, zero black flashes */}
+          <div
+            style={{ contain: 'layout paint', isolation: 'isolate' }}
+            className="relative w-full max-w-[360px] sm:max-w-[420px] lg:max-w-[460px] aspect-[9/16] overflow-hidden rounded-[18px] border border-[#C0A885]/70 bg-[#E6D8C2] shadow-[0_18px_46px_rgba(52,35,22,0.14)]"
+          >
             {slides.map((slide, idx) => {
               const isActive = idx === safeIndex;
               const isExiting = idx === exitingIndex && exitingIndex !== safeIndex;
               const isNext = idx === nextIndex && nextIndex !== safeIndex;
+              const isPreloadingNext = !isTransitioning && preloadNextId === slide.id;
               const isVideoSlide =
                 slide.mediaType === 'video' && Boolean(slide.videoUrl);
               const posterSrc = slide.posterWebpUrl || slide.imageUrl;
               const focusY = slide.subjectFocusY ?? 50;
               const hasErrored = Boolean(errorMap[slide.id]);
               const isReady = Boolean(readyMap[slide.id]);
-              const isMounted = Boolean(mountedIds[slide.id]) || isActive;
-              const isPreloading = preloadingId === slide.id;
 
-              const candidates = getSlideVideoCandidates(slide, lowBandwidth);
-              const attemptIdx = sourceAttemptMap[slide.id] ?? 0;
-              const resolvedSrc = candidates[attemptIdx] ?? candidates[0] ?? '';
+              // Strictly render at most 2 <video> elements in DOM to prevent hardware decoder contention
+              const shouldMountVideo =
+                isVideoSlide &&
+                !hasErrored &&
+                (isActive || isExiting || isPreloadingNext);
 
-              // Exiting slide stays fully opaque underneath (z-10) while incoming active slide
-              // fades smoothly over it (z-20) — eliminating any seam dip or black flicker.
-              const layerClass = isActive
-                ? 'z-20 opacity-100'
-                : isExiting
-                  ? 'z-10 opacity-100 pointer-events-none'
-                  : 'z-0 opacity-0 pointer-events-none';
+              const resolvedSrc = getLockedSlideSrc(slide, shouldMountVideo);
+
+              /**
+               * Outgoing-on-Top Zero-Throttle Crossfade Layering:
+               * - Steady state: Active slide is z-20 opacity-100; preloading next slide sits behind it at
+               *   z-10 opacity-100 (NEVER opacity-0 so Chrome/Safari NEVER suspend its GPU video surface!).
+               * - During 600ms crossfade: Outgoing slide stays z-20 and smoothly fades opacity 1 -> 0,
+               *   revealing the already-playing, 100% opaque incoming slide at z-10 underneath!
+               * - After 600ms: Incoming slide promotes to z-20 opacity-100 (zero visual change) and outgoing unmounts.
+               */
+              const layerClass = isExiting
+                ? 'z-20 opacity-0 transition-opacity will-change-[opacity] pointer-events-none'
+                : isActive
+                  ? isTransitioning
+                    ? 'z-10 opacity-100'
+                    : 'z-20 opacity-100'
+                  : isPreloadingNext
+                    ? 'z-10 opacity-100 pointer-events-none'
+                    : 'z-0 opacity-0 pointer-events-none';
 
               return (
                 <div
                   key={slide.id}
                   aria-hidden={!isActive}
-                  style={{ transitionDuration: `${CROSSFADE_DURATION_MS}ms` }}
-                  className={`absolute inset-0 w-full h-full transition-opacity ease-in-out will-change-[opacity] ${layerClass}`}
+                  style={
+                    isExiting
+                      ? {
+                          transitionDuration: `${CROSSFADE_DURATION_MS}ms`,
+                          transitionTimingFunction: 'cubic-bezier(0.25, 0.1, 0.25, 1)',
+                        }
+                      : undefined
+                  }
+                  className={`absolute inset-0 w-full h-full ${layerClass}`}
                 >
-                  {/* Always-present crisp WebP poster prevents black frames & layout shift */}
+                  {/* Always-present crisp Full HD WebP poster prevents black frames & layout shift */}
                   <img
                     src={posterSrc}
                     alt={slide.title}
+                    width={1080}
+                    height={1920}
                     loading={idx === 0 || isActive || isNext ? 'eager' : 'lazy'}
                     fetchPriority={idx === 0 ? 'high' : 'auto'}
                     decoding="async"
@@ -678,17 +868,20 @@ const HeroSliderInner: React.FC<HeroSliderProps> = ({
                     className="absolute inset-0 w-full h-full object-cover"
                   />
 
-                  {isVideoSlide && isMounted && !hasErrored && resolvedSrc && (
+                  {shouldMountVideo && resolvedSrc && (
                     <video
                       ref={(el) => {
                         videoRefs.current[slide.id] = el;
                       }}
                       src={resolvedSrc}
                       poster={posterSrc}
+                      width={preferMobile ? 720 : 1080}
+                      height={preferMobile ? 1280 : 1920}
                       muted
                       playsInline
                       disablePictureInPicture
-                      preload={isActive || isPreloading ? 'auto' : 'metadata'}
+                      disableRemotePlayback
+                      preload="auto"
                       onLoadedMetadata={(e) =>
                         handleVideoMetadata(slide.id, e.currentTarget)
                       }
@@ -698,21 +891,31 @@ const HeroSliderInner: React.FC<HeroSliderProps> = ({
                       onCanPlay={(e) =>
                         handleVideoReady(slide.id, idx, e.currentTarget)
                       }
+                      onCanPlayThrough={(e) =>
+                        handleVideoReady(slide.id, idx, e.currentTarget)
+                      }
                       onPlaying={() => {
                         setReadyMap((prev) =>
                           prev[slide.id] ? prev : { ...prev, [slide.id]: true }
                         );
                         if (slidesRef.current[activeIndexRef.current]?.id === slide.id) {
-                          setPlaybackStatus('playing');
+                          setPlaybackStatus((curr) =>
+                            curr === 'playing' ? curr : 'playing'
+                          );
                         }
                       }}
-                      onWaiting={() => {
-                        if (slidesRef.current[activeIndexRef.current]?.id === slide.id) {
-                          setPlaybackStatus('loading');
+                      onStalled={(e) => {
+                        const vid = e.currentTarget;
+                        if (
+                          slidesRef.current[activeIndexRef.current]?.id === slide.id &&
+                          canPlayRef.current &&
+                          vid.paused &&
+                          !vid.ended
+                        ) {
+                          void safePlayVideo(vid, slide.id, false);
                         }
                       }}
                       onEnded={() => {
-                        // Never restart mid-interval; if somehow the timer isn't running, advance cleanly
                         if (
                           slidesRef.current[activeIndexRef.current]?.id === slide.id &&
                           advanceTimerRef.current === null &&
@@ -724,8 +927,8 @@ const HeroSliderInner: React.FC<HeroSliderProps> = ({
                       }}
                       onError={() => handleVideoError(slide)}
                       style={{ objectPosition: `50% ${focusY}%` }}
-                      className={`relative z-10 w-full h-full object-cover transition-opacity duration-300 ${
-                        isReady ? 'opacity-100' : 'opacity-0'
+                      className={`relative z-10 w-full h-full object-cover ${
+                        isReady ? 'opacity-100' : 'opacity-[0.01]'
                       }`}
                     />
                   )}

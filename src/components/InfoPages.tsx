@@ -28,10 +28,10 @@ export const InfoPages: React.FC<InfoPagesProps> = ({ page }) => {
       title: 'About ANJALI JEWELS',
       sections: [
         {
-          body: 'ANJALI JEWELS celebrates timeless elegance through carefully curated artificial and imitation jewellery collections inspired by the beauty of Indian traditions.',
+          body: 'ANJALI JEWELS celebrates timeless elegance through carefully curated imitation jewellery collections inspired by the beauty of Indian traditions.',
         },
         {
-          heading: 'Curated Artificial & Imitation Luxury',
+          heading: 'Curated Imitation Luxury',
           body: 'Every piece in our collection—from bridal Kundan ensembles and Polki-inspired collars to sacred Temple Haars, sculptural bangles, and festive jhumkas—is selected for its visual richness, graceful proportions, and celebratory finish.',
         },
         {
@@ -128,7 +128,7 @@ export const InfoPages: React.FC<InfoPagesProps> = ({ page }) => {
       sections: [
         {
           heading: 'What type of jewellery does ANJALI JEWELS offer?',
-          body: 'ANJALI JEWELS specializes in curated luxury artificial and imitation Indian jewellery—including Bridal Sets, Royal Kundan, Polki-Inspired, Temple Jewellery, Choker Sets, Bangles, Earrings, and Statement Sets.',
+          body: 'ANJALI JEWELS specializes in curated luxury imitation Indian jewellery—including Bridal Sets, Royal Kundan, Polki-Inspired, Heavy Temple Jewellery, Choker Sets, Bangles, Earrings, and Statement Sets.',
         },
         {
           heading: 'How should I care for my jewellery?',
@@ -158,7 +158,7 @@ export const InfoPages: React.FC<InfoPagesProps> = ({ page }) => {
       title: 'Terms & Conditions',
       sections: [
         {
-          body: 'All pieces showcased on ANJALI JEWELS are curated artificial and imitation jewellery items. Minor variations in photographic lighting or screen color rendering may occur compared to natural lighting.',
+          body: 'All pieces showcased on ANJALI JEWELS are curated imitation jewellery items. Minor variations in photographic lighting or screen color rendering may occur compared to natural lighting.',
         },
         {
           heading: 'Pricing & Prepaid Orders',
@@ -167,16 +167,12 @@ export const InfoPages: React.FC<InfoPagesProps> = ({ page }) => {
       ],
     },
     returns: {
-      eyebrow: 'CUSTOMER ASSURANCE',
-      title: 'Return and Exchange Policy',
+      eyebrow: 'POLICY',
+      title: 'Return Policy',
       sections: [
         {
-          heading: 'Inspection & Unboxing Video',
-          body: 'Each jewellery set undergoes careful inspection prior to dispatch. In the rare event that an item arrives damaged in transit or differs from your order, please record a clear, unedited unboxing video from the sealed outer package and contact us within 48 hours of delivery.',
-        },
-        {
-          heading: 'How to Request Assistance',
-          body: `Share your Order ID and unboxing details via WhatsApp (${contact.whatsapp}) or email (${contact.email}). Eligible items must remain unused with original packaging intact.`,
+          heading: 'NO RETURN – NO EXCHANGE',
+          body: 'All orders placed with ANJALI JEWELS follow a strict NO RETURN – NO EXCHANGE policy. Every piece is carefully inspected prior to dispatch from our Janakpuri, New Delhi boutique.',
         },
       ],
     },
