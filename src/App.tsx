@@ -46,13 +46,20 @@ const BoutiqueShell: React.FC = () => {
   const { view, navigate, toast } = useStore();
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Support deep links like #product=aj-006-rajwada-kundan-set shared via WhatsApp
+  // Support deep links like #product=aj-006-rajwada-kundan-set and direct #admin route
   useEffect(() => {
-    const hash = window.location.hash;
-    if (hash.startsWith('#product=')) {
-      const id = decodeURIComponent(hash.replace('#product=', ''));
-      if (id) navigate({ type: 'product', productId: id });
-    }
+    const syncHash = () => {
+      const hash = window.location.hash;
+      if (hash.startsWith('#product=')) {
+        const id = decodeURIComponent(hash.replace('#product=', ''));
+        if (id) navigate({ type: 'product', productId: id });
+      } else if (hash === '#admin') {
+        navigate({ type: 'admin' });
+      }
+    };
+    syncHash();
+    window.addEventListener('hashchange', syncHash);
+    return () => window.removeEventListener('hashchange', syncHash);
   }, [navigate]);
 
   const handleFocusSearch = () => {

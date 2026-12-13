@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { CATEGORY_COVER_IMAGES, CATEGORY_ORDER } from '../data/catalogue';
+import { HERO_SHOWCASE_VIDEOS } from '../data/storefrontConfig';
 import { submitReview } from '../services/storeService';
 import { HeroSlider } from './HeroSlider';
 import { ProductCard } from './ProductCard';
@@ -144,8 +145,8 @@ export const HomePage: React.FC<HomePageProps> = ({ searchInputRef }) => {
       <SearchBar inputRef={searchInputRef} />
 
       {/* Centered Editorial Heading & Flanking Gold Lines ROYAL ARCHIVE */}
-      <section className="max-w-5xl mx-auto px-4 pt-3 pb-4 text-center space-y-2.5">
-        <h1 className="font-serif text-[30px] sm:text-[42px] lg:text-[50px] font-bold tracking-[0.04em] uppercase text-[#1E120B] leading-[1.1]">
+      <section className="max-w-6xl mx-auto px-4 pt-3.5 pb-5 text-center space-y-2.5">
+        <h1 className="font-serif text-[40px] sm:text-[59px] lg:text-[72px] font-bold tracking-[0.03em] uppercase text-[#1E120B] leading-[1.06] [text-wrap:balance]">
           DISCOVER THE ART OF TIMELESS ELEGANCE
         </h1>
         <div className="flex items-center justify-center gap-4 max-w-md mx-auto">
@@ -153,7 +154,7 @@ export const HomePage: React.FC<HomePageProps> = ({ searchInputRef }) => {
             className="h-[1.5px] flex-1 bg-[#8F6A3C]/70"
             aria-hidden="true"
           />
-          <span className="text-xs sm:text-[13px] font-bold tracking-[0.28em] uppercase text-[#4A3326]">
+          <span className="text-[11px] sm:text-xs font-bold tracking-[0.28em] uppercase text-[#4A3326]">
             ROYAL ARCHIVE
           </span>
           <span
@@ -163,7 +164,7 @@ export const HomePage: React.FC<HomePageProps> = ({ searchInputRef }) => {
         </div>
       </section>
 
-      {/* Full-Bleed Edge-to-Edge Luxury Hero Banner (3 Provided Videos) */}
+      {/* Premium Luxury Framed Hero Showcase */}
       <HeroSlider />
 
       {/* 3 Refined Boutique Service Information Strips — Exact Privilege Offer Blush Background */}
@@ -176,10 +177,10 @@ export const HomePage: React.FC<HomePageProps> = ({ searchInputRef }) => {
             />
             <div>
               <p className="text-xs font-bold tracking-[0.16em] uppercase text-[#1E120B]">
-                COMPLIMENTARY INSURED SHIPPING
+                FIXED ₹100 SHIPPING · PREPAID ONLY
               </p>
               <p className="text-xs sm:text-[13px] font-medium text-[#3D251C] mt-0.5">
-                Carefully boxed pan-India delivery from Janakpuri, New Delhi
+                Insured pan-India delivery once per order from Janakpuri, New Delhi
               </p>
             </div>
           </div>
@@ -223,7 +224,7 @@ export const HomePage: React.FC<HomePageProps> = ({ searchInputRef }) => {
             <p className="text-[11px] font-bold tracking-[0.24em] uppercase text-[#763140]">
               {config.promoBanner1.eyebrow}
             </p>
-            <h2 className="font-serif text-[23px] sm:text-[28px] font-bold leading-snug text-[#1E120B]">
+            <h2 className="font-serif text-[34px] sm:text-[44px] font-bold leading-[1.12] text-[#1E120B] [text-wrap:balance]">
               {config.promoBanner1.headline}
             </h2>
             <p className="text-xs sm:text-sm font-medium text-[#3D251C] leading-snug">
@@ -267,7 +268,7 @@ export const HomePage: React.FC<HomePageProps> = ({ searchInputRef }) => {
             <p className="text-xs font-bold tracking-[0.26em] uppercase text-[#763140] mb-1">
               CURATED ARCHIVES
             </p>
-            <h2 className="font-serif text-[32px] sm:text-[42px] lg:text-[46px] font-bold text-[#1E120B] leading-tight">
+            <h2 className="font-serif text-[48px] sm:text-[64px] lg:text-[72px] font-bold text-[#1E120B] leading-[1.06] [text-wrap:balance]">
               Shop by Category
             </h2>
           </div>
@@ -342,7 +343,7 @@ export const HomePage: React.FC<HomePageProps> = ({ searchInputRef }) => {
             <p className="text-xs font-bold tracking-[0.26em] uppercase text-[#763140] mb-1">
               THE ROYAL SIGNATURE ARCHIVE
             </p>
-            <h2 className="font-serif text-[32px] sm:text-[42px] lg:text-[46px] font-bold text-[#1E120B] leading-tight">
+            <h2 className="font-serif text-[48px] sm:text-[64px] lg:text-[72px] font-bold text-[#1E120B] leading-[1.06] [text-wrap:balance]">
               Featured Masterpieces
             </h2>
           </div>
@@ -351,15 +352,17 @@ export const HomePage: React.FC<HomePageProps> = ({ searchInputRef }) => {
           </span>
         </div>
 
-        {/* Video 1 (1st Uploaded Video — Position 1) */}
+        {/* Homepage Promotional Video 1 — Between Shop by Category & New Arrivals (Hero Video 1 · 9:16) */}
         <div className="mb-8 sm:mb-10">
           <ShowcaseVideo
-            src="/uploads/videos/hero/hero-1.mp4"
-            webmSrc="/uploads/videos/hero/hero-1.webm"
-            poster="/uploads/videos/hero/hero-1-poster.webp"
-            ariaLabel="ANJALI JEWELS Showcase Video 1 — Featured Masterpieces"
+            src={HERO_SHOWCASE_VIDEOS[0].streamUrl}
+            lowBandwidthSrc={HERO_SHOWCASE_VIDEOS[0].lowBandwidthUrl}
+            fallbackSrc={HERO_SHOWCASE_VIDEOS[0].sourceUrl}
+            poster={HERO_SHOWCASE_VIDEOS[0].posterWebpUrl}
+            ariaLabel={`ANJALI JEWELS ${HERO_SHOWCASE_VIDEOS[0].label} — Featured Masterpieces Showcase`}
             focusY={50}
-            maxWidthClass="max-w-[480px]"
+            aspectClass="aspect-[9/16]"
+            maxWidthClass="max-w-[340px] sm:max-w-[380px]"
           />
         </div>
 
@@ -381,7 +384,7 @@ export const HomePage: React.FC<HomePageProps> = ({ searchInputRef }) => {
             <p className="text-xs font-bold tracking-[0.26em] uppercase text-[#5E1928] mb-1">
               NEWLY UNVEILED
             </p>
-            <h2 className="font-serif text-[32px] sm:text-[42px] lg:text-[46px] font-bold text-[#1E120B] leading-tight">
+            <h2 className="font-serif text-[48px] sm:text-[64px] lg:text-[72px] font-bold text-[#1E120B] leading-[1.06] [text-wrap:balance]">
               New Arrivals
             </h2>
           </div>
@@ -390,15 +393,17 @@ export const HomePage: React.FC<HomePageProps> = ({ searchInputRef }) => {
           </span>
         </div>
 
-        {/* Video 2 (2nd Uploaded Video — Position 2) */}
+        {/* Homepage Promotional Video 2 — New Arrivals (Hero Video 2 · 9:16) */}
         <div className="mb-8 sm:mb-10">
           <ShowcaseVideo
-            src="/uploads/videos/hero/hero-2.mp4"
-            webmSrc="/uploads/videos/hero/hero-2.webm"
-            poster="/uploads/videos/hero/hero-2-poster.webp"
-            ariaLabel="ANJALI JEWELS Showcase Video 2 — New Arrivals"
+            src={HERO_SHOWCASE_VIDEOS[1].streamUrl}
+            lowBandwidthSrc={HERO_SHOWCASE_VIDEOS[1].lowBandwidthUrl}
+            fallbackSrc={HERO_SHOWCASE_VIDEOS[1].sourceUrl}
+            poster={HERO_SHOWCASE_VIDEOS[1].posterWebpUrl}
+            ariaLabel={`ANJALI JEWELS ${HERO_SHOWCASE_VIDEOS[1].label} — New Arrivals Showcase`}
             focusY={50}
-            maxWidthClass="max-w-[480px]"
+            aspectClass="aspect-[9/16]"
+            maxWidthClass="max-w-[340px] sm:max-w-[380px]"
           />
         </div>
 
@@ -416,7 +421,7 @@ export const HomePage: React.FC<HomePageProps> = ({ searchInputRef }) => {
             <p className="text-xs font-bold tracking-[0.26em] uppercase text-[#763140]">
               {config.promoBanner2.eyebrow}
             </p>
-            <h2 className="font-serif text-[28px] sm:text-[38px] font-bold text-[#1E120B] leading-tight">
+            <h2 className="font-serif text-[42px] sm:text-[56px] font-bold text-[#1E120B] leading-[1.08] [text-wrap:balance]">
               {config.promoBanner2.headline}
             </h2>
             <p className="text-sm sm:text-[15px] font-medium text-[#3D251C] leading-relaxed">
@@ -438,12 +443,26 @@ export const HomePage: React.FC<HomePageProps> = ({ searchInputRef }) => {
 
       {/* Best Sellers */}
       <section className="perf-section max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-11">
+        {/* Homepage Promotional Video 3 — Before Best Sellers (Hero Video 3 · 9:16) */}
+        <div className="mb-10 sm:mb-12">
+          <ShowcaseVideo
+            src={HERO_SHOWCASE_VIDEOS[2].streamUrl}
+            lowBandwidthSrc={HERO_SHOWCASE_VIDEOS[2].lowBandwidthUrl}
+            fallbackSrc={HERO_SHOWCASE_VIDEOS[2].sourceUrl}
+            poster={HERO_SHOWCASE_VIDEOS[2].posterWebpUrl}
+            ariaLabel={`ANJALI JEWELS ${HERO_SHOWCASE_VIDEOS[2].label} — Before Best Sellers Showcase`}
+            focusY={50}
+            aspectClass="aspect-[9/16]"
+            maxWidthClass="max-w-[340px] sm:max-w-[380px]"
+          />
+        </div>
+
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-7">
           <div>
             <p className="text-xs font-bold tracking-[0.26em] uppercase text-[#763140] mb-1">
               COLLECTOR FAVOURITES
             </p>
-            <h2 className="font-serif text-[32px] sm:text-[42px] lg:text-[46px] font-bold text-[#1E120B] leading-tight">
+            <h2 className="font-serif text-[48px] sm:text-[64px] lg:text-[72px] font-bold text-[#1E120B] leading-[1.06] [text-wrap:balance]">
               Best Sellers
             </h2>
           </div>
@@ -455,18 +474,6 @@ export const HomePage: React.FC<HomePageProps> = ({ searchInputRef }) => {
             <span>Explore Best Sellers</span>
             <ArrowRight className="w-4 h-4" />
           </button>
-        </div>
-
-        {/* Video 3 (3rd Uploaded Video — Position 3) */}
-        <div className="mb-8 sm:mb-10">
-          <ShowcaseVideo
-            src="/uploads/videos/hero/hero-3.mp4"
-            webmSrc="/uploads/videos/hero/hero-3.webm"
-            poster="/uploads/videos/hero/hero-3-poster.webp"
-            ariaLabel="ANJALI JEWELS Showcase Video 3 — Best Sellers"
-            focusY={50}
-            maxWidthClass="max-w-[480px]"
-          />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -492,7 +499,7 @@ export const HomePage: React.FC<HomePageProps> = ({ searchInputRef }) => {
             <p className="text-xs font-bold tracking-[0.26em] uppercase text-[#763140]">
               THE HERITAGE CHRONICLE
             </p>
-            <h2 className="font-serif text-[30px] sm:text-[40px] lg:text-[44px] font-bold text-[#1E120B] leading-tight">
+            <h2 className="font-serif text-[44px] sm:text-[58px] lg:text-[66px] font-bold text-[#1E120B] leading-[1.08] [text-wrap:balance]">
               Inspired by Royal Indian Jewellery Traditions
             </h2>
             <p className="text-[15px] font-medium text-[#3D251C] leading-[1.75]">
@@ -533,20 +540,22 @@ export const HomePage: React.FC<HomePageProps> = ({ searchInputRef }) => {
           <p className="text-xs font-bold tracking-[0.26em] uppercase text-[#5E1928] mb-1.5">
             THE ROYAL LOOKBOOK
           </p>
-          <h2 className="font-serif text-[32px] sm:text-[42px] lg:text-[46px] font-bold text-[#1E120B] leading-tight">
+          <h2 className="font-serif text-[48px] sm:text-[64px] lg:text-[72px] font-bold text-[#1E120B] leading-[1.06] [text-wrap:balance]">
             Celebrated Across Weddings &amp; Ceremonies
           </h2>
         </div>
 
-        {/* Video 4 (4th Uploaded Video — Position 4) */}
+        {/* Homepage Promotional Video 4 — Royal Lookbook (Hero Video 4 · 9:16) */}
         <div className="mb-8 sm:mb-10">
           <ShowcaseVideo
-            src="/uploads/videos/hero/hero-4.mp4"
-            webmSrc="/uploads/videos/hero/hero-4.webm"
-            poster="/uploads/videos/hero/hero-4-poster.webp"
-            ariaLabel="ANJALI JEWELS Showcase Video 4 — Royal Lookbook"
+            src={HERO_SHOWCASE_VIDEOS[3].streamUrl}
+            lowBandwidthSrc={HERO_SHOWCASE_VIDEOS[3].lowBandwidthUrl}
+            fallbackSrc={HERO_SHOWCASE_VIDEOS[3].sourceUrl}
+            poster={HERO_SHOWCASE_VIDEOS[3].posterWebpUrl}
+            ariaLabel={`ANJALI JEWELS ${HERO_SHOWCASE_VIDEOS[3].label} — Royal Lookbook Showcase`}
             focusY={50}
-            maxWidthClass="max-w-[480px]"
+            aspectClass="aspect-[9/16]"
+            maxWidthClass="max-w-[340px] sm:max-w-[380px]"
           />
         </div>
 
@@ -555,19 +564,19 @@ export const HomePage: React.FC<HomePageProps> = ({ searchInputRef }) => {
             {
               title: 'Bridal Muhurtham & Pheras',
               subtitle: 'Rajwada Pearl Kundan & Temple Haars',
-              image: '/assets/aistudio/1796489557561_e937e6bb.jpg',
+              image: '/uploads/images/webp/1796489557561_e937e6bb.webp',
               dest: 'category:Heavy Bridal Necklaces',
             },
             {
               title: 'Sangeet & Cocktail Evenings',
               subtitle: 'Celestia Crystal & Midnight Éclet',
-              image: '/assets/aistudio/1796489557140_6b52759a.jpg',
+              image: '/uploads/images/webp/1796489557140_6b52759a.webp',
               dest: 'category:Statement Jewellery',
             },
             {
               title: 'Mehendi & Day Weddings',
               subtitle: 'Mint Maharani & Rang Mahal Navratan',
-              image: '/assets/aistudio/1796489557477_b7dc6ef5.jpg',
+              image: '/uploads/images/webp/1796489557477_b7dc6ef5.webp',
               dest: 'category:Traditional Jewellery Sets',
             },
           ].map((card) => (
@@ -581,7 +590,8 @@ export const HomePage: React.FC<HomePageProps> = ({ searchInputRef }) => {
                 src={card.image}
                 alt={card.title}
                 loading="lazy"
-                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
+                decoding="async"
+                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#190F0A]/92 via-[#190F0A]/26 to-transparent" />
               <div className="absolute inset-x-0 bottom-0 p-6">
@@ -604,7 +614,7 @@ export const HomePage: React.FC<HomePageProps> = ({ searchInputRef }) => {
             <p className="text-xs font-bold tracking-[0.26em] uppercase text-[#763140] mb-1.5">
               AUTHENTIC COLLECTOR VOICES
             </p>
-            <h2 className="font-serif text-[32px] sm:text-[42px] lg:text-[46px] font-bold text-[#1E120B] leading-tight">
+            <h2 className="font-serif text-[48px] sm:text-[64px] lg:text-[72px] font-bold text-[#1E120B] leading-[1.06] [text-wrap:balance]">
               Words From Our Royal Collectors
             </h2>
           </div>

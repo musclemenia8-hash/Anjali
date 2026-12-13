@@ -164,7 +164,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
             Sign In to Your Boutique Account
           </h2>
           <p className="text-sm text-[#75685A] leading-relaxed">
-            Sign in with your verified Google account to view saved orders, track dispatch status, sync your Royal Wishlist across devices, or access the Admin Atelier if authorized.
+            Sign in with your verified Google account to view your saved orders, track live dispatch status, and sync your Royal Wishlist across devices.
           </p>
           <button
             type="button"
@@ -290,24 +290,27 @@ export const AccountPage: React.FC<AccountPageProps> = ({
                                   year: 'numeric',
                                 })
                               : ''}{' '}
-                            · {order.paymentMethod === 'cod' ? 'Cash on Delivery (₹100 Advance)' : 'Full Online Payment'}
+                            · PREPAID ·{' '}
+                            {order.paymentStatus === 'paid'
+                              ? 'Payment Verified'
+                              : order.paymentStatus === 'failed'
+                                ? 'Payment Failed'
+                                : order.paymentStatus === 'refunded'
+                                  ? 'Refunded'
+                                  : 'Awaiting Payment'}
                             {order.transactionId ? ` · Txn: ${order.transactionId}` : ''}
                           </p>
                         </div>
 
                         <div className="text-right">
                           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#34291F]">
-                            {STATUS_LABEL[order.orderStatus]}
+                            {order.paymentStatus === 'pending' && order.orderStatus === 'placed'
+                              ? 'Prepaid Order Initiated'
+                              : STATUS_LABEL[order.orderStatus]}
                           </p>
                           <p className="text-base font-semibold text-[#34291F] tabular-nums">
                             {formatINR(order.totalAmount)}
                           </p>
-                          {order.paymentMethod === 'cod' && (
-                            <p className="text-[11px] text-[#75685A] tabular-nums">
-                              Advance Paid: {formatINR(order.codAdvancePaid ?? 100)} · COD Due:{' '}
-                              {formatINR(order.remainingCodAmount ?? Math.max(0, order.totalAmount - 100))}
-                            </p>
-                          )}
                         </div>
                       </div>
 

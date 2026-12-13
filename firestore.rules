@@ -291,23 +291,14 @@ service cloud.firestore {
         incoming().userId == request.auth.uid &&
         incoming().orderStatus == 'placed' &&
         incoming().cancellationRequested == false &&
-        (
-          (
-            incoming().paymentMethod == 'cod' &&
-            incoming().shippingCharge == 100 &&
-            incoming().codCharge == 0 &&
-            incoming().codAdvancePaid == 100 &&
-            incoming().paymentStatus == 'advance_paid' &&
-            'transactionId' in incoming() && incoming().transactionId.size() >= 6
-          ) ||
-          (
-            incoming().paymentMethod == 'online' &&
-            incoming().shippingCharge == 100 &&
-            incoming().codCharge == 0 &&
-            incoming().paymentStatus == 'paid' &&
-            'transactionId' in incoming() && incoming().transactionId.size() >= 6
-          )
-        ) &&
+        incoming().paymentMethod == 'online' &&
+        incoming().shippingCharge == 100 &&
+        incoming().codCharge == 0 &&
+        incoming().discountAmount <= incoming().subtotal &&
+        incoming().totalAmount == incoming().subtotal - incoming().discountAmount + 100 &&
+        (!('codAdvancePaid' in incoming()) || incoming().codAdvancePaid == 0) &&
+        (!('remainingCodAmount' in incoming()) || incoming().remainingCodAmount == 0) &&
+        incoming().paymentStatus == 'pending' &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time;
       allow update: if isValidId(orderId) &&
@@ -318,10 +309,10 @@ service cloud.firestore {
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
         (
-          // Tier 1: Verified Admin can update orderStatus and paymentStatus
+          // Tier 1: Verified Admin can update orderStatus, paymentStatus, and transactionId
           (
             isAdmin() &&
-            incoming().diff(existing()).affectedKeys().hasOnly(['orderStatus', 'paymentStatus', 'updatedAt'])
+            incoming().diff(existing()).affectedKeys().hasOnly(['orderStatus', 'paymentStatus', 'transactionId', 'updatedAt'])
           ) ||
           // Tier 2: Order Owner can ONLY request cancellation prior to terminal state
           (

@@ -59,8 +59,18 @@ export const Header: React.FC<HeaderProps> = ({ onFocusSearch }) => {
     };
   }, []);
 
+  // Lock background page scroll cleanly while the navigation drawer is open
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [drawerOpen]);
+
   const announcementPhrase =
-    config.announcementText || 'COMPLIMENTARY INSURED SHIPPING ACROSS INDIA';
+    config.announcementText || 'PREPAID ORDERS ONLY · INSURED PAN-INDIA SHIPPING ₹100 FLAT';
 
   return (
     <>
@@ -83,7 +93,7 @@ export const Header: React.FC<HeaderProps> = ({ onFocusSearch }) => {
 
       {/* Restored Original Sticky Top Navigation Bar — Premium Dark Beige */}
       <header className="sticky top-0 z-40 w-full bg-dark-beige-nav border-b border-[#8D6F47]/65">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-[88px] sm:h-[102px] md:h-[114px] grid grid-cols-[auto_1fr_auto] lg:grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-4">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-[86px] sm:h-[99px] md:h-[111px] grid grid-cols-[auto_1fr_auto] lg:grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-4">
           {/* Left: Hamburger Drawer Trigger & Desktop Quick Links */}
           <div className="flex items-center gap-1 sm:gap-2">
             <button
@@ -148,6 +158,8 @@ export const Header: React.FC<HeaderProps> = ({ onFocusSearch }) => {
                 <img
                   src={BRAND_LOGO_URL}
                   alt="ANJALI JEWELS Official Logo"
+                  fetchPriority="high"
+                  decoding="async"
                   className="w-full h-full object-contain block"
                 />
               </div>
@@ -261,21 +273,23 @@ export const Header: React.FC<HeaderProps> = ({ onFocusSearch }) => {
                     <span>WhatsApp Concierge</span>
                   </a>
 
-                  <div className="my-1.5 border-t border-[#8D6F47]/25" />
+                  {isAdmin && (
+                    <>
+                      <div className="my-1.5 border-t border-[#8D6F47]/25" />
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setQuickMenuOpen(false);
-                      navigate({ type: 'admin' });
-                    }}
-                    className="w-full px-4 py-2.5 text-left text-[14px] font-bold text-[#4A101E] hover:bg-[#F2D6DA]/65 flex items-center gap-3 transition-colors cursor-pointer"
-                  >
-                    <ShieldCheck className="w-4 h-4 text-[#5E1928]" />
-                    <span>
-                      {isAdmin ? 'Admin Atelier (Signed In)' : 'Admin Atelier'}
-                    </span>
-                  </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setQuickMenuOpen(false);
+                          navigate({ type: 'admin' });
+                        }}
+                        className="w-full px-4 py-2.5 text-left text-[14px] font-bold text-[#4A101E] hover:bg-[#F2D6DA]/65 flex items-center gap-3 transition-colors cursor-pointer"
+                      >
+                        <ShieldCheck className="w-4 h-4 text-[#5E1928]" />
+                        <span>Admin Dashboard</span>
+                      </button>
+                    </>
+                  )}
                 </div>
               )}
             </div>
@@ -290,16 +304,16 @@ export const Header: React.FC<HeaderProps> = ({ onFocusSearch }) => {
             type="button"
             aria-label="Close navigation drawer"
             onClick={() => setDrawerOpen(false)}
-            className="fixed inset-0 bg-[#1B100A]/60 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-[#1B100A]/60 backdrop-blur-[2px] animate-backdrop-fade"
           />
 
           <aside
             aria-label="Boutique directory"
-            className="relative z-10 w-[86vw] max-w-sm h-full bg-[#F6EFE4] border-r border-[#8D6F47]/65 shadow-2xl flex flex-col overflow-hidden"
+            className="relative z-10 w-[88vw] max-w-[396px] h-full bg-[#F6EFE4] border-r border-[#8D6F47]/65 shadow-2xl flex flex-col overflow-hidden animate-drawer-slide"
           >
             {/* Drawer Header */}
-            <div className="px-5 py-4 bg-dark-beige-nav border-b border-[#8D6F47]/65 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
+            <div className="px-5 py-4 bg-dark-beige-nav border-b border-[#8D6F47]/65 flex items-center justify-between gap-3 shrink-0">
+              <div className="flex items-center gap-3 min-w-0">
                 <div className="h-12 aspect-[1280/871] rounded-[4px] overflow-hidden border border-[#8D6F47]/75 shrink-0">
                   <img
                     src={BRAND_LOGO_URL}
@@ -307,11 +321,11 @@ export const Header: React.FC<HeaderProps> = ({ onFocusSearch }) => {
                     className="w-full h-full object-contain"
                   />
                 </div>
-                <div>
-                  <p className="font-serif text-base font-bold tracking-[0.12em] text-[#1E120B]">
+                <div className="min-w-0">
+                  <p className="font-serif text-base font-bold tracking-[0.12em] text-[#1E120B] truncate">
                     ANJALI JEWELS
                   </p>
-                  <p className="text-[10px] font-semibold tracking-[0.18em] uppercase text-[#4A3326]">
+                  <p className="text-[10px] font-semibold tracking-[0.18em] uppercase text-[#4A3326] truncate">
                     Janakpuri · New Delhi
                   </p>
                 </div>
@@ -320,19 +334,40 @@ export const Header: React.FC<HeaderProps> = ({ onFocusSearch }) => {
                 type="button"
                 onClick={() => setDrawerOpen(false)}
                 aria-label="Close menu"
-                className="w-9 h-9 rounded-[6px] flex items-center justify-center text-[#1E120B] hover:bg-[#5E1928]/12 hover:text-[#5E1928] cursor-pointer"
+                className="w-10 h-10 rounded-[6px] flex items-center justify-center text-[#1E120B] hover:bg-[#5E1928]/12 hover:text-[#5E1928] shrink-0 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Drawer Body */}
-            <div className="flex-1 overflow-y-auto px-5 py-5 space-y-6 pb-24">
-              {/* Quick Highlights */}
-              <div className="space-y-1">
-                <p className="text-[10px] font-bold tracking-[0.24em] uppercase text-[#5E1928] mb-2">
+            <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-6 space-y-7 pb-24">
+              {/* Primary Categories — Prominent 2.5× Luxury Serif Section Heading & Elevated Category Labels */}
+              <div className="space-y-1.5">
+                <h3 className="font-serif text-[26px] sm:text-[28px] font-semibold tracking-[0.01em] text-[#4A101E] leading-tight px-2 mb-3">
+                  Shop by Category
+                </h3>
+                {CATEGORY_ORDER.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => {
+                      setDrawerOpen(false);
+                      navigateByDestination(`category:${cat}`);
+                    }}
+                    className="w-full flex items-center justify-between gap-3 py-2.5 px-3 rounded-lg font-serif text-[19px] sm:text-[21px] font-semibold text-[#110804] leading-snug hover:bg-[#F2D6DA]/70 hover:text-[#4A101E] transition-colors cursor-pointer text-left"
+                  >
+                    <span className="truncate">{cat}</span>
+                    <ChevronRight className="w-4 h-4 text-[#5E1928]/75 shrink-0" />
+                  </button>
+                ))}
+              </div>
+
+              {/* Explore Boutique — Prominent Luxury Heading with Subordinate Navigation Items */}
+              <div className="space-y-1 pt-5 border-t border-[#8D6F47]/30">
+                <h3 className="font-serif text-[23px] sm:text-[25px] font-semibold tracking-[0.01em] text-[#4A101E] leading-tight px-2 mb-2.5">
                   Explore Boutique
-                </p>
+                </h3>
                 {[
                   { label: 'Home Boutique', action: () => navigate({ type: 'home' }) },
                   {
@@ -359,40 +394,19 @@ export const Header: React.FC<HeaderProps> = ({ onFocusSearch }) => {
                       setDrawerOpen(false);
                       item.action();
                     }}
-                    className="w-full flex items-center justify-between py-2.5 px-3 rounded-lg text-sm font-semibold text-[#1E120B] hover:bg-[#F2D6DA]/65 hover:text-[#5E1928] transition-colors cursor-pointer"
+                    className="w-full flex items-center justify-between gap-3 py-2.5 px-3 rounded-lg text-[15px] font-medium text-[#1E120B] hover:bg-[#F2D6DA]/65 hover:text-[#5E1928] transition-colors cursor-pointer text-left"
                   >
-                    <span>{item.label}</span>
-                    <ChevronRight className="w-4 h-4 opacity-60" />
+                    <span className="truncate">{item.label}</span>
+                    <ChevronRight className="w-4 h-4 opacity-55 shrink-0" />
                   </button>
                 ))}
               </div>
 
-              {/* Categories — Enhanced Readability & Dark Contrast */}
-              <div className="space-y-1.5 pt-4 border-t border-[#8D6F47]/25">
-                <p className="text-[11px] font-bold tracking-[0.24em] uppercase text-[#4A101E] mb-2.5">
-                  Shop by Category
-                </p>
-                {CATEGORY_ORDER.map((cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => {
-                      setDrawerOpen(false);
-                      navigateByDestination(`category:${cat}`);
-                    }}
-                    className="w-full flex items-center justify-between py-2.5 px-3 rounded-lg text-[15px] sm:text-base font-semibold text-[#110804] hover:bg-[#F2D6DA]/70 hover:text-[#4A101E] transition-colors cursor-pointer"
-                  >
-                    <span>{cat}</span>
-                    <ChevronRight className="w-4 h-4 text-[#34291F]/80 shrink-0" />
-                  </button>
-                ))}
-              </div>
-
-              {/* Client Care & Account */}
-              <div className="space-y-1 pt-4 border-t border-[#8D6F47]/25">
-                <p className="text-[10px] font-bold tracking-[0.24em] uppercase text-[#5E1928] mb-2">
+              {/* Client Care & Account — Clear Secondary Hierarchy */}
+              <div className="space-y-1 pt-5 border-t border-[#8D6F47]/30">
+                <h3 className="font-serif text-[21px] sm:text-[23px] font-semibold tracking-[0.01em] text-[#4A101E] leading-tight px-2 mb-2">
                   Client Care
-                </p>
+                </h3>
                 {[
                   {
                     label: 'My Orders & Track Order',
@@ -403,7 +417,7 @@ export const Header: React.FC<HeaderProps> = ({ onFocusSearch }) => {
                     action: () => navigate({ type: 'info', page: 'about' }),
                   },
                   {
-                    label: 'Shipping & COD Info',
+                    label: 'Shipping & Prepaid Policy',
                     action: () => navigate({ type: 'info', page: 'shipping' }),
                   },
                   {
@@ -422,10 +436,10 @@ export const Header: React.FC<HeaderProps> = ({ onFocusSearch }) => {
                       setDrawerOpen(false);
                       item.action();
                     }}
-                    className="w-full flex items-center justify-between py-2 px-3 rounded-lg text-[13px] font-medium text-[#2A1B12] hover:bg-[#F2D6DA]/65 hover:text-[#5E1928] transition-colors cursor-pointer"
+                    className="w-full flex items-center justify-between gap-3 py-2 px-3 rounded-lg text-[13.5px] font-normal text-[#3D251C] hover:bg-[#F2D6DA]/65 hover:text-[#5E1928] transition-colors cursor-pointer text-left"
                   >
-                    <span>{item.label}</span>
-                    <ChevronRight className="w-3.5 h-3.5 opacity-55" />
+                    <span className="truncate">{item.label}</span>
+                    <ChevronRight className="w-3.5 h-3.5 opacity-50 shrink-0" />
                   </button>
                 ))}
               </div>

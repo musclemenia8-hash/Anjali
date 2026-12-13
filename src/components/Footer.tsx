@@ -12,7 +12,7 @@ import { BRAND_LOGO_URL } from '../data/catalogue';
 import { buildWhatsAppUrl } from '../data/storefrontConfig';
 
 export const Footer: React.FC = () => {
-  const { config, navigate, navigateByDestination } = useStore();
+  const { config, isAdmin, navigate, navigateByDestination } = useStore();
   const { contact } = config;
 
   return (
@@ -165,8 +165,7 @@ export const Footer: React.FC = () => {
               [
                 { label: 'About ANJALI JEWELS', page: 'about' },
                 { label: 'Heritage Chronicle', page: 'heritage' },
-                { label: 'Shipping & COD Info', page: 'shipping' },
-                { label: 'WhatsApp Ordering', page: 'whatsapp-ordering' },
+                { label: 'Shipping & Prepaid Policy', page: 'shipping' },
                 { label: 'FAQ & Jewellery Care', page: 'faq' },
                 { label: 'Contact Boutique', page: 'contact' },
               ] as const
@@ -182,7 +181,7 @@ export const Footer: React.FC = () => {
             ))}
           </div>
 
-          {/* Policies & Portal */}
+          {/* Policies & Orders */}
           <div className="md:col-span-2 space-y-2.5">
             <p className="text-[11px] font-semibold tracking-[0.24em] uppercase text-[#B89A62] mb-3">
               POLICIES
@@ -210,14 +209,16 @@ export const Footer: React.FC = () => {
             >
               Track Order
             </button>
-            <button
-              type="button"
-              onClick={() => navigate({ type: 'admin' })}
-              className="inline-flex items-center gap-1.5 text-left text-xs text-[#D9A69A] hover:text-[#F3E9D9] pt-1 transition-colors cursor-pointer"
-            >
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Admin Atelier</span>
-            </button>
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => navigate({ type: 'admin' })}
+                className="inline-flex items-center gap-1.5 text-left text-xs text-[#D9A69A] hover:text-[#F3E9D9] pt-1 transition-colors cursor-pointer"
+              >
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>Admin Dashboard</span>
+              </button>
+            )}
           </div>
         </div>
 

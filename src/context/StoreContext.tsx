@@ -229,19 +229,41 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
               s.videoUrl === expectedVideoOrder[idx]
           );
 
-        const heroSlides = hasExpectedFourHeaderVideos
-          ? cloudCfg.heroSlides.map((s, idx) => ({
-              ...s,
-              videoWebmUrl:
-                s.videoWebmUrl || DEFAULT_STOREFRONT_CONFIG.heroSlides[idx]?.videoWebmUrl,
-              posterWebpUrl:
-                s.posterWebpUrl || DEFAULT_STOREFRONT_CONFIG.heroSlides[idx]?.posterWebpUrl,
-            }))
-          : DEFAULT_STOREFRONT_CONFIG.heroSlides;
+        const heroSlidesMatchDefaults =
+          hasExpectedFourHeaderVideos &&
+          cloudCfg.heroSlides.every((s, idx) => {
+            const def = DEFAULT_STOREFRONT_CONFIG.heroSlides[idx];
+            return (
+              def &&
+              s.id === def.id &&
+              s.title === def.title &&
+              s.subtitle === def.subtitle &&
+              s.ctaLabel === def.ctaLabel &&
+              s.destination === def.destination
+            );
+          });
+
+        const heroSlides = heroSlidesMatchDefaults
+          ? DEFAULT_STOREFRONT_CONFIG.heroSlides
+          : hasExpectedFourHeaderVideos
+            ? cloudCfg.heroSlides.map((s, idx) => ({
+                ...s,
+                lowBandwidthVideoUrl:
+                  s.lowBandwidthVideoUrl ||
+                  DEFAULT_STOREFRONT_CONFIG.heroSlides[idx]?.lowBandwidthVideoUrl,
+                sourceVideoUrl:
+                  s.sourceVideoUrl ||
+                  DEFAULT_STOREFRONT_CONFIG.heroSlides[idx]?.sourceVideoUrl,
+                posterWebpUrl:
+                  s.posterWebpUrl ||
+                  DEFAULT_STOREFRONT_CONFIG.heroSlides[idx]?.posterWebpUrl,
+              }))
+            : DEFAULT_STOREFRONT_CONFIG.heroSlides;
 
         const rawAnnouncement = cloudCfg.announcementText?.trim() || '';
         const normalizedAnnouncement =
-          !rawAnnouncement || /complimentary.*shipping/i.test(rawAnnouncement)
+          !rawAnnouncement ||
+          /complimentary.*shipping|\bcod\b|cash on delivery/i.test(rawAnnouncement)
             ? DEFAULT_STOREFRONT_CONFIG.announcementText
             : rawAnnouncement;
 

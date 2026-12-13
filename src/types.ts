@@ -1,12 +1,6 @@
 export type AvailabilityStatus = 'in_stock' | 'low_stock' | 'out_of_stock';
-export type PaymentMethod = 'online' | 'cod';
-export type PaymentStatus =
-  | 'pending'
-  | 'advance_paid'
-  | 'paid'
-  | 'failed'
-  | 'cod_due'
-  | 'refunded';
+export type PaymentMethod = 'online';
+export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'refunded';
 export type OrderStatus =
   | 'placed'
   | 'confirmed'
@@ -158,6 +152,8 @@ export interface HeroSlide {
   imageUrl: string;
   posterWebpUrl?: string;
   videoUrl?: string;
+  lowBandwidthVideoUrl?: string;
+  sourceVideoUrl?: string;
   videoWebmUrl?: string;
   videoId?: string;
   subjectFocusY?: number;

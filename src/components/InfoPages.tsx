@@ -92,29 +92,29 @@ export const InfoPages: React.FC<InfoPagesProps> = ({ page }) => {
     },
     'whatsapp-ordering': {
       eyebrow: 'DIRECT CONCIERGE',
-      title: 'Easy WhatsApp Ordering',
+      title: 'Personal Bridal & Styling Concierge',
       sections: [
         {
-          heading: 'How to Order on WhatsApp',
-          body: 'Tap "Order on WhatsApp" on any product page or inside your shopping bag. A pre-filled message containing the exact product name, code, price, and reference link opens directly with ANJALI JEWELS (+91 93198 62576).',
+          heading: 'Personal Jewellery Guidance',
+          body: 'Connect directly with the ANJALI JEWELS boutique team (+91 93198 62576) for bridal outfit pairing advice, close-up styling suggestions, and dispatch updates.',
         },
         {
-          heading: 'Personal Confirmation',
-          body: 'Our boutique team confirms availability, answers styling questions, shares transparent payment options (Full Online Payment or Cash on Delivery with ₹100 online advance counted toward your order total), and coordinates insured pan-India delivery.',
+          heading: 'Simple Prepaid Checkout',
+          body: 'Once you select your piece on our website, submit your delivery details at checkout to share your prefilled prepaid order summary with our Janakpuri boutique team, with fixed ₹100 insured pan-India shipping.',
         },
       ],
     },
     shipping: {
       eyebrow: 'PAN-INDIA DELIVERY',
-      title: 'Shipping Information',
+      title: 'Shipping & Prepaid Payment Policy',
       sections: [
         {
           heading: 'Fixed ₹100 Insured Shipping Per Order',
           body: 'ANJALI JEWELS charges a transparent flat ₹100 shipping fee once per order across India, securely packed in protective presentation boxes. Order quantity is limited to a maximum of 1 piece per product.',
         },
         {
-          heading: 'Online Payment & COD ₹100 Advance Policy',
-          body: 'For Full Online Payment, you pay Product Subtotal + ₹100 Shipping securely online with ₹0 COD balance due. For Cash on Delivery (COD), a ₹100 advance is collected online to confirm dispatch and is counted directly toward your total order value—there is no extra COD fee. The remaining balance (Total Order Value − ₹100) is payable at delivery.',
+          heading: 'Prepaid Orders Only',
+          body: 'All ANJALI JEWELS orders are Prepaid Only. Your final order total is calculated transparently as Product Subtotal (less any applicable privilege code) + ₹100 Fixed Shipping, and confirmed once our boutique team verifies your prepaid payment.',
         },
         {
           heading: 'Dispatch & Tracking',
@@ -135,8 +135,8 @@ export const InfoPages: React.FC<InfoPagesProps> = ({ page }) => {
           body: 'Store each piece individually in an airtight zip pouch or velvet-lined box away from moisture, humidity, perfumes, hairsprays, and direct cosmetics. Gently wipe with a soft, dry cotton cloth after wear.',
         },
         {
-          heading: 'Is Cash on Delivery (COD) available?',
-          body: 'Yes, Cash on Delivery is available across India. A ₹100 advance is paid online at checkout and deducted from your total order value (Product Subtotal + ₹100 fixed shipping)—there is no extra COD surcharge, and you pay only the remaining balance at delivery.',
+          heading: 'What payment methods are accepted?',
+          body: 'All orders on ANJALI JEWELS are Prepaid Only (Cash on Delivery is not available). A fixed ₹100 insured shipping charge is added once per order, and our boutique team shares official prepaid payment instructions upon order confirmation.',
         },
       ],
     },
@@ -161,8 +161,8 @@ export const InfoPages: React.FC<InfoPagesProps> = ({ page }) => {
           body: 'All pieces showcased on ANJALI JEWELS are curated artificial and imitation jewellery items. Minor variations in photographic lighting or screen color rendering may occur compared to natural lighting.',
         },
         {
-          heading: 'Pricing & Orders',
-          body: 'Selling prices, applicable privilege discount codes, fixed ₹100 shipping charges per order, and Online or COD ₹100 advance breakdowns are shown clearly before checkout confirmation. Each product is limited to a maximum order quantity of 1 piece per order, and orders confirm strictly after server payment verification.',
+          heading: 'Pricing & Prepaid Orders',
+          body: 'All orders are Prepaid Only. Selling prices, applicable privilege discount codes, and fixed ₹100 shipping charges per order are displayed clearly before checkout. Each product is limited to a maximum order quantity of 1 piece per order, and orders are confirmed after prepaid payment verification.',
         },
       ],
     },

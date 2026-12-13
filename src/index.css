@@ -40,6 +40,10 @@
     overflow-x: clip;
   }
 
+  button, a {
+    touch-action: manipulation;
+  }
+
   h1, h2, h3, h4, .font-serif {
     font-family: var(--font-serif);
     text-wrap: balance;
@@ -48,6 +52,7 @@
 
 .perf-section {
   content-visibility: auto;
+  contain: layout style;
   contain-intrinsic-size: auto 560px;
 }
 
@@ -61,16 +66,27 @@
     linear-gradient(180deg, #F5EEE2 0%, #EFE5D6 36%, #F2E9DB 68%, #E9DEC9 100%);
 }
 
-/* Premium Dark Beige Navigation Surface — Shared by Top & Floating Bottom Navigation Bars */
+/* Warm Champagne-Beige Navigation Surface (#C0A885) — Matched to Reference */
 .bg-dark-beige-nav {
-  background-color: #C7B090;
-  background-image:
-    radial-gradient(ellipse 75% 95% at 50% 0%, rgba(255, 250, 242, 0.34) 0%, rgba(242, 229, 208, 0.14) 55%, rgba(199, 176, 144, 0) 88%),
-    linear-gradient(180deg, #D1BC9D 0%, #C7B090 52%, #BCA27F 100%);
+  background-color: #C0A885;
   box-shadow:
-    inset 0 1px 0 rgba(255, 251, 244, 0.46),
-    inset 0 -1px 0 rgba(122, 92, 54, 0.32),
-    0 8px 24px rgba(42, 24, 14, 0.16);
+    inset 0 1px 0 rgba(255, 251, 244, 0.35),
+    inset 0 -1px 0 rgba(122, 92, 54, 0.28),
+    0 6px 20px rgba(42, 24, 14, 0.12);
+}
+
+/* Warm Cream/Ivory Hero Section Background (#EFE4D1) — Seamless Transition */
+.bg-hero-cream {
+  background-color: #EFE4D1;
+}
+
+/* Subtle Satin/Glossy Cream Luxury Finish for Hero Content Band (Preserves #EFE4D1) */
+.bg-hero-cream-gloss {
+  background-color: #EFE4D1;
+  background-image:
+    radial-gradient(ellipse 78% 68% at 50% 0%, rgba(255, 252, 246, 0.52) 0%, rgba(255, 252, 246, 0) 72%),
+    linear-gradient(180deg, rgba(255, 252, 246, 0.24) 0%, rgba(239, 228, 209, 0) 48%, rgba(224, 209, 184, 0.16) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 252, 246, 0.55);
 }
 
 /* Dedicated Brand Logo Band — Coordinated Glossy Warm Beige & Soft Peach Sheen */
@@ -175,8 +191,51 @@
   animation-play-state: paused;
 }
 
+@keyframes hero-text-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-hero-text-fade {
+  animation: hero-text-fade 450ms ease-out both;
+}
+
+@keyframes drawer-slide-in {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-drawer-slide {
+  animation: drawer-slide-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform;
+}
+
+@keyframes backdrop-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-backdrop-fade {
+  animation: backdrop-fade-in 180ms ease-out both;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .animate-marquee-ltr {
+  .animate-marquee-ltr,
+  .animate-hero-text-fade,
+  .animate-drawer-slide,
+  .animate-backdrop-fade {
     animation: none;
   }
 }

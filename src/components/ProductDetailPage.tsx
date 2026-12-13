@@ -185,7 +185,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
       ? `${window.location.origin}/#product=${encodeURIComponent(product.id)}`
       : '';
 
-  const whatsappMessage = `Hello ANJALI JEWELS, I would like to enquire / order:\n• Product: ${product.name}\n• Code: ${product.code}\n• Price: ${formatINR(product.sellingPrice)}\n• Quantity: ${quantity}\n• Reference: ${deepLink}`;
+  const whatsappMessage = `Hello ANJALI JEWELS, I have a styling question about:\n• Product: ${product.name}\n• Code: ${product.code}\n• Reference: ${deepLink}`;
 
   const handleBuyNow = () => {
     if (isOut) return;
@@ -425,28 +425,19 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
             </div>
           </dl>
 
-          {/* Transparent Online Payment vs COD (₹100 Advance) Comparison */}
-          <div className="rounded-xl bg-[#F8F1E5] border border-[#B89A62]/50 p-4 space-y-2.5">
+          {/* Transparent Prepaid Payment & Fixed ₹100 Shipping */}
+          <div className="rounded-xl bg-[#F8F1E5] border border-[#B89A62]/50 p-4 space-y-2">
             <p className="text-[11px] font-semibold tracking-[0.2em] uppercase text-[#34291F]">
-              TRANSPARENT PAYMENT &amp; SHIPPING (₹100 FIXED SHIPPING)
+              PREPAID ONLY · FIXED ₹100 SHIPPING
             </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-              <div className="p-3 rounded-lg bg-[#F3E9D9] border border-[#B89A62]/40">
-                <p className="font-semibold text-[#34291F] tabular-nums">
-                  Full Online: {formatINR(product.sellingPrice + 100)}
-                </p>
-                <p className="text-[#75685A] mt-0.5">
-                  Includes ₹100 flat shipping · ₹0 COD balance due
-                </p>
+            <div className="p-3 rounded-lg bg-[#F3E9D9] border border-[#B89A62]/40 text-xs space-y-1">
+              <div className="flex items-center justify-between font-semibold text-[#34291F] tabular-nums">
+                <span>Final Prepaid Amount (with ₹100 Shipping)</span>
+                <span>{formatINR(product.sellingPrice + 100)}</span>
               </div>
-              <div className="p-3 rounded-lg bg-[#F3E9D9] border border-[#B89A62]/40">
-                <p className="font-semibold text-[#34291F] tabular-nums">
-                  COD: ₹100 Advance + {formatINR(product.sellingPrice)} on Delivery
-                </p>
-                <p className="text-[#75685A] mt-0.5">
-                  No extra COD fee · ₹100 advance deducted from order total
-                </p>
-              </div>
+              <p className="text-[#4A3326]">
+                Strictly PREPAID orders · Fixed ₹100 insured shipping applied once per order.
+              </p>
             </div>
           </div>
 
@@ -499,7 +490,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 onClick={handleBuyNow}
                 className="btn-dusty-rose w-full py-3.5 disabled:opacity-50 text-xs font-semibold tracking-[0.2em] uppercase rounded-[6px] cursor-pointer"
               >
-                Buy Now
+                Buy Now (Prepaid)
               </button>
 
               <a
@@ -509,7 +500,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 className="w-full py-3.5 bg-[#F3E9D9] border border-[#34291F] text-[#34291F] hover:bg-[#34291F] hover:text-[#F3E9D9] text-xs font-semibold tracking-[0.18em] uppercase rounded-[4px] inline-flex items-center justify-center gap-2 transition-colors"
               >
                 <MessageCircle className="w-4 h-4" />
-                <span>Order on WhatsApp</span>
+                <span>Ask Styling Concierge</span>
               </a>
             </div>
           </div>

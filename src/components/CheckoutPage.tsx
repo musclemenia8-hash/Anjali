@@ -1,30 +1,29 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowLeft,
   CheckCircle2,
   CreditCard,
-  Lock,
   ShieldCheck,
   Tag,
-  Truck,
-  X,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { toOptimizedImageUrl } from '../data/catalogue';
-import { formatINR } from '../data/storefrontConfig';
+import {
+  buildPrepaidWhatsAppOrderMessage,
+  buildWhatsAppUrl,
+  formatINR,
+} from '../data/storefrontConfig';
 import { createOrder } from '../services/storeService';
-import type { CartItem, PaymentMethod } from '../types';
+import type { CartItem, Order, PaymentMethod } from '../types';
 
 interface CheckoutPageProps {
   buyNowItem?: CartItem;
 }
 
-interface VerifiedPaymentSession {
-  sessionId: string;
-  idempotencyKey: string;
-  gatewayMode: 'razorpay' | 'anjali_gateway';
-  paymentMethod: PaymentMethod;
+interface VerifiedQuoteResponse {
+  prepaidOnly: boolean;
+  items: CartItem[];
   subtotal: number;
   discountCode: string | null;
   discountAmount: number;
@@ -32,13 +31,10 @@ interface VerifiedPaymentSession {
   codCharge: number;
   totalAmount: number;
   payableNow: number;
-  codAdvancePaid: number;
-  remainingCodAmount: number;
-  items: CartItem[];
 }
 
 const FIXED_SHIPPING_CHARGE = 100;
-const COD_ADVANCE_REQUIRED = 100;
+const LAST_INITIATED_ORDER_KEY = 'anjali_jewels_last_prepaid_order_v1';
 
 function generateOrderId(): string {
   const now = new Date();
@@ -50,14 +46,30 @@ function generateOrderId(): string {
 }
 
 function generateIdempotencyKey(): string {
-  return `aj_idem_${Date.now().toString(36)}_${Math.random()
+  return `aj_prepaid_${Date.now().toString(36)}_${Math.random()
     .toString(36)
     .slice(2, 10)}`;
 }
 
+function openExternalLinkSafely(url: string): boolean {
+  try {
+    if (!url.startsWith('https://wa.me/')) return false;
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.target = '_blank';
+    anchor.rel = 'noopener noreferrer';
+    anchor.style.display = 'none';
+    document.body.appendChild(anchor);
+    anchor.click();
+    document.body.removeChild(anchor);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export const CheckoutPage: React.FC<CheckoutPageProps> = ({ buyNowItem }) => {
-  const { user, signIn, cart, config, clearCart, navigate, showToast } =
-    useStore();
+  const { user, signIn, cart, config, navigate, showToast } = useStore();
 
   // Strictly normalize every checkout line item to quantity = 1
   const items: CartItem[] = useMemo(() => {
@@ -83,7 +95,8 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ buyNowItem }) => {
   const [pinCode, setPinCode] = useState('');
   const [deliveryInstructions, setDeliveryInstructions] = useState('');
 
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('online');
+  // Strictly PREPAID only (Cash on Delivery completely removed)
+  const paymentMethod: PaymentMethod = 'online';
   const [discountInput, setDiscountInput] = useState('');
   const [appliedCode, setAppliedCode] = useState<string | null>(null);
   const [appliedPercent, setAppliedPercent] = useState<number>(0);
@@ -92,17 +105,9 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ buyNowItem }) => {
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
-  // Payment Gateway Verification Modal State
-  const [idempotencyKey, setIdempotencyKey] = useState<string>(() =>
-    generateIdempotencyKey()
-  );
-  const [activeSession, setActiveSession] =
-    useState<VerifiedPaymentSession | null>(null);
-  const [selectedInstrument, setSelectedInstrument] = useState<
-    'UPI' | 'CARD' | 'NETBANKING'
-  >('UPI');
-  const [verifyingPayment, setVerifyingPayment] = useState(false);
-  const [gatewayError, setGatewayError] = useState<string | null>(null);
+  // Deduplication guards to prevent duplicate order creation on repeated clicks
+  const initiatedSignatureRef = useRef<string | null>(null);
+  const initiatedOrderRef = useRef<Order | null>(null);
 
   const subtotal = useMemo(
     () => items.reduce((sum, item) => sum + item.sellingPrice, 0),
@@ -115,16 +120,6 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ buyNowItem }) => {
     shippingCharge,
     subtotal - discountAmount + shippingCharge
   );
-  const codAdvancePaid =
-    paymentMethod === 'cod'
-      ? Math.min(COD_ADVANCE_REQUIRED, totalOrderValue)
-      : 0;
-  const remainingCodBalance =
-    paymentMethod === 'cod'
-      ? Math.max(0, totalOrderValue - codAdvancePaid)
-      : 0;
-  const payableNow =
-    paymentMethod === 'cod' ? codAdvancePaid : totalOrderValue;
 
   const handleApplyDiscount = () => {
     const cleaned = discountInput.trim().toUpperCase();
@@ -143,15 +138,9 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ buyNowItem }) => {
     setDiscountMsg(
       `Code "${match.code}" applied — ${match.discountPercent}% courtesy saving!`
     );
-    // Refresh idempotency key when order total changes
-    setIdempotencyKey(generateIdempotencyKey());
-  };
-
-  const handlePaymentMethodChange = (next: PaymentMethod) => {
-    setPaymentMethod(next);
-    setActiveSession(null);
-    setGatewayError(null);
-    setIdempotencyKey(generateIdempotencyKey());
+    // Reset deduplication cache when order total changes
+    initiatedSignatureRef.current = null;
+    initiatedOrderRef.current = null;
   };
 
   const validateAddress = (): string | null => {
@@ -176,10 +165,10 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ buyNowItem }) => {
     return null;
   };
 
-  const handleInitiatePayment = async (e: React.FormEvent) => {
+  const handlePlacePrepaidOrder = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     setFormError(null);
-    setGatewayError(null);
 
     if (items.length === 0) {
       setFormError('Your shopping bag is empty.');
@@ -192,32 +181,20 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ buyNowItem }) => {
       return;
     }
 
-    let activeUser = user;
-    if (!activeUser || !activeUser.emailVerified) {
-      activeUser = await signIn();
-      if (!activeUser || !activeUser.emailVerified) {
-        setFormError(
-          'Please sign in with your verified Google account to verify payment and save your order.'
-        );
-        return;
-      }
-      if (!customerName.trim() && activeUser.displayName) {
-        setCustomerName(activeUser.displayName);
-      }
-      if (!email.trim() && activeUser.email) {
-        setEmail(activeUser.email);
-      }
+    const businessWhatsApp = config.contact.whatsapp?.trim();
+    if (!businessWhatsApp || businessWhatsApp.replace(/[^0-9]/g, '').length < 10) {
+      setFormError(
+        'Store order contact number is currently unavailable. Please contact ANJALI JEWELS directly.'
+      );
+      return;
     }
 
     setSubmitting(true);
     try {
-      const idToken = await activeUser.getIdToken();
-      const res = await fetch('/api/payments/create-session', {
+      // 1. Verify authoritative product prices, max-quantity-1, discounts & fixed ₹100 shipping on the server
+      const quoteRes = await fetch('/api/payments/quote', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${idToken}`,
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           items: items.map((i) => ({
             productId: i.productId,
@@ -225,109 +202,140 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ buyNowItem }) => {
           })),
           paymentMethod,
           discountCode: appliedCode || undefined,
-          idempotencyKey,
         }),
       });
 
-      const data = await res.json();
-      if (!res.ok) {
-        setFormError(data.error || 'Could not initialize payment session.');
-        return;
-      }
-
-      setActiveSession(data as VerifiedPaymentSession);
-    } catch {
-      setFormError('Network error while connecting to the payment server. Please try again.');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleCompleteGatewayVerification = async (
-    outcome: 'success' | 'failed'
-  ) => {
-    if (!activeSession || !user || verifyingPayment) return;
-    setVerifyingPayment(true);
-    setGatewayError(null);
-
-    try {
-      const idToken = await user.getIdToken();
-      const verifyRes = await fetch('/api/payments/verify', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${idToken}`,
-        },
-        body: JSON.stringify({
-          sessionId: activeSession.sessionId,
-          idempotencyKey: activeSession.idempotencyKey,
-          outcome,
-          paymentInstrument: selectedInstrument,
-        }),
-      });
-
-      const verifyData = await verifyRes.json();
-
-      if (!verifyRes.ok || !verifyData.verified) {
-        setGatewayError(
-          verifyData.error ||
-            'Payment was not completed. Your order was not confirmed.'
+      const quoteData = (await quoteRes.json()) as VerifiedQuoteResponse & {
+        error?: string;
+      };
+      if (!quoteRes.ok) {
+        setFormError(
+          quoteData.error || 'Could not verify your order details. Please try again.'
         );
-        // Generate fresh idempotency key for clean retry after failed payment
-        setIdempotencyKey(generateIdempotencyKey());
         return;
       }
 
-      // Payment verified server-side — now create confirmed order with authoritative totals
-      const orderId = generateOrderId();
-      const created = await createOrder({
-        orderId,
-        userId: user.uid,
+      // 2. Build payload signature to prevent duplicate order creation on repeated clicks
+      const signature = JSON.stringify({
+        items: quoteData.items.map((i) => `${i.productId}:${i.quantity}`),
+        total: quoteData.totalAmount,
+        discountCode: quoteData.discountCode || '',
         customerName: customerName.trim(),
         mobile: mobile.trim(),
-        email: email.trim(),
+        pinCode: pinCode.trim(),
         houseFlat: houseFlat.trim(),
         streetLocality: streetLocality.trim(),
-        landmark: landmark.trim() || undefined,
-        city: city.trim(),
-        state: stateName.trim(),
-        pinCode: pinCode.trim(),
-        deliveryInstructions: deliveryInstructions.trim() || undefined,
-        items: verifyData.items,
-        subtotal: verifyData.subtotal,
-        shippingCharge: verifyData.shippingCharge,
-        codCharge: verifyData.codCharge,
-        discountCode: verifyData.discountCode || undefined,
-        discountAmount: verifyData.discountAmount,
-        totalAmount: verifyData.totalAmount,
-        codAdvancePaid: verifyData.codAdvancePaid,
-        remainingCodAmount: verifyData.remainingCodAmount,
-        transactionId: verifyData.transactionId,
-        idempotencyKey: verifyData.idempotencyKey,
-        paymentGateway: verifyData.paymentGateway,
-        paymentMethod,
-        paymentStatus: verifyData.paymentStatus,
-        orderStatus: 'placed',
-        cancellationRequested: false,
       });
 
-      if (!buyNowItem) {
-        clearCart();
+      let initiatedOrder: Order;
+      if (
+        initiatedSignatureRef.current === signature &&
+        initiatedOrderRef.current
+      ) {
+        // Reuse existing order reference so duplicate orders are never created
+        initiatedOrder = initiatedOrderRef.current;
+      } else {
+        const orderId = generateOrderId();
+        const idempotencyKey = generateIdempotencyKey();
+
+        const orderDraft: Omit<Order, 'createdAt' | 'updatedAt'> = {
+          orderId,
+          userId: user?.uid || 'guest',
+          customerName: customerName.trim(),
+          mobile: mobile.trim(),
+          email: email.trim(),
+          houseFlat: houseFlat.trim(),
+          streetLocality: streetLocality.trim(),
+          landmark: landmark.trim() || undefined,
+          city: city.trim(),
+          state: stateName.trim(),
+          pinCode: pinCode.trim(),
+          deliveryInstructions: deliveryInstructions.trim() || undefined,
+          items: quoteData.items,
+          subtotal: quoteData.subtotal,
+          shippingCharge: quoteData.shippingCharge,
+          codCharge: 0,
+          discountCode: quoteData.discountCode || undefined,
+          discountAmount: quoteData.discountAmount,
+          totalAmount: quoteData.totalAmount,
+          codAdvancePaid: 0,
+          remainingCodAmount: 0,
+          idempotencyKey,
+          paymentGateway: 'prepaid_direct',
+          paymentMethod: 'online',
+          // CRITICAL: Never mark an order as paid before actual payment verification
+          paymentStatus: 'pending',
+          orderStatus: 'placed',
+          cancellationRequested: false,
+        };
+
+        if (user && user.emailVerified) {
+          initiatedOrder = await createOrder(orderDraft);
+        } else {
+          initiatedOrder = {
+            ...orderDraft,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          };
+        }
+
+        initiatedSignatureRef.current = signature;
+        initiatedOrderRef.current = initiatedOrder;
+
+        // Preserve order details locally so they remain intact if the customer returns
+        try {
+          window.sessionStorage.setItem(
+            LAST_INITIATED_ORDER_KEY,
+            JSON.stringify(initiatedOrder)
+          );
+        } catch {
+          // Non-critical storage fallback
+        }
       }
-      setActiveSession(null);
-      showToast(
-        paymentMethod === 'cod'
-          ? `₹100 COD Advance verified! Order ${created.orderId} confirmed.`
-          : `Payment verified! Order ${created.orderId} confirmed.`
-      );
-      navigate({ type: 'order-confirmation', order: created });
+
+      // 3. Build complete, URL-encoded WhatsApp order summary dynamically
+      const message = buildPrepaidWhatsAppOrderMessage({
+        orderId: initiatedOrder.orderId,
+        customerName: initiatedOrder.customerName,
+        mobile: initiatedOrder.mobile,
+        houseFlat: initiatedOrder.houseFlat,
+        streetLocality: initiatedOrder.streetLocality,
+        landmark: initiatedOrder.landmark,
+        city: initiatedOrder.city,
+        state: initiatedOrder.state,
+        pinCode: initiatedOrder.pinCode,
+        deliveryInstructions: initiatedOrder.deliveryInstructions,
+        items: initiatedOrder.items,
+        subtotal: initiatedOrder.subtotal,
+        discountCode: initiatedOrder.discountCode,
+        discountAmount: initiatedOrder.discountAmount,
+        shippingCharge: initiatedOrder.shippingCharge,
+        totalAmount: initiatedOrder.totalAmount,
+      });
+
+      const whatsappUrl = buildWhatsAppUrl(businessWhatsApp, message);
+
+      // 4. Open WhatsApp without clearing the shopping bag (cart preserved on return)
+      const opened = openExternalLinkSafely(whatsappUrl);
+      if (opened) {
+        showToast(
+          `Prepaid order ${initiatedOrder.orderId} initiated (Awaiting Payment).`
+        );
+      } else {
+        showToast(
+          'Use the button on the next screen to open WhatsApp and send your order.'
+        );
+      }
+
+      // 5. Navigate to the order status page (shows Awaiting Payment + direct fallback link)
+      navigate({ type: 'order-confirmation', order: initiatedOrder });
     } catch (error) {
-      console.error('Order confirmation failed after verification:', error);
-      setGatewayError(
-        'Could not save your order confirmation. Please retry or contact ANJALI JEWELS support.'
+      console.error('Prepaid order initiation failed:', error);
+      setFormError(
+        'Could not prepare your prepaid order right now. Please check your connection and try again.'
       );
     } finally {
-      setVerifyingPayment(false);
+      setSubmitting(false);
     }
   };
 
@@ -340,7 +348,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ buyNowItem }) => {
         <button
           type="button"
           onClick={() => navigate({ type: 'home' })}
-          className="px-6 py-3 bg-[#34291F] text-[#F8F1E5] text-xs uppercase tracking-[0.2em] rounded-md cursor-pointer"
+          className="px-6 py-3 btn-maroon text-xs uppercase tracking-[0.2em] rounded-md cursor-pointer"
         >
           Return to Boutique
         </button>
@@ -369,7 +377,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ buyNowItem }) => {
       </div>
 
       <form
-        onSubmit={handleInitiatePayment}
+        onSubmit={handlePlacePrepaidOrder}
         className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start"
       >
         {/* Left: Shipping & Payment Form */}
@@ -378,15 +386,15 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ buyNowItem }) => {
           <section className="bg-[#F8F1E5] border border-[#B89A62]/40 rounded-2xl p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-[#B89A62]/25 pb-3">
               <h2 className="font-serif text-2xl font-semibold text-[#34291F]">
-                1. Shipping Address
+                1. Delivery Details
               </h2>
               {!user && (
                 <button
                   type="button"
                   onClick={() => void signIn()}
-                  className="text-xs font-semibold uppercase tracking-[0.14em] text-[#34291F] hover:underline cursor-pointer"
+                  className="text-xs font-semibold uppercase tracking-[0.14em] text-[#5E1928] hover:underline cursor-pointer"
                 >
-                  Sign In with Google
+                  Sign In to Save History
                 </button>
               )}
             </div>
@@ -535,76 +543,32 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ buyNowItem }) => {
             </div>
           </section>
 
-          {/* Payment Method */}
+          {/* Payment Method — Strictly PREPAID Only */}
           <section className="bg-[#F8F1E5] border border-[#B89A62]/40 rounded-2xl p-6 space-y-4">
             <h2 className="font-serif text-2xl font-semibold text-[#34291F] border-b border-[#B89A62]/25 pb-3">
               2. Payment Method
             </h2>
 
-            <div className="space-y-3">
-              <label
-                className={`flex items-start gap-3.5 p-4 rounded-xl border cursor-pointer transition-colors ${
-                  paymentMethod === 'online'
-                    ? 'bg-[#F3E9D9] border-[#34291F]'
-                    : 'bg-[#F3E9D9]/50 border-[#B89A62]/40 hover:border-[#B89A62]'
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="paymentMethod"
-                  checked={paymentMethod === 'online'}
-                  onChange={() => handlePaymentMethodChange('online')}
-                  className="mt-1 accent-[#34291F]"
-                />
-                <div className="flex-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-2 font-semibold text-sm text-[#34291F]">
-                      <CreditCard className="w-4 h-4 text-[#34291F]" />
-                      <span>Full Online Payment (UPI / Card / NetBanking)</span>
-                    </span>
-                    <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#34291F] tabular-nums">
-                      Pay {formatINR(totalOrderValue)}
+            <div className="flex items-start gap-3.5 p-4 rounded-xl border-2 bg-[#F3E9D9] border-[#5E1928]">
+              <CheckCircle2 className="w-5 h-5 text-[#5E1928] shrink-0 mt-0.5" />
+              <div className="flex-1">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <CreditCard className="w-4 h-4 text-[#34291F]" />
+                    <span className="font-bold text-sm tracking-[0.12em] uppercase text-[#1E120B]">
+                      PREPAID
                     </span>
                   </div>
-                  <p className="text-xs text-[#75685A] mt-1 leading-relaxed">
-                    Pay your complete order total (Product Subtotal + ₹100 Fixed Shipping) online securely. Remaining COD balance: ₹0.
-                  </p>
+                  <span className="text-xs font-bold uppercase tracking-[0.12em] text-[#5E1928] tabular-nums">
+                    {formatINR(totalOrderValue)}
+                  </span>
                 </div>
-              </label>
-
-              <label
-                className={`flex items-start gap-3.5 p-4 rounded-xl border cursor-pointer transition-colors ${
-                  paymentMethod === 'cod'
-                    ? 'bg-[#F3E9D9] border-[#34291F]'
-                    : 'bg-[#F3E9D9]/50 border-[#B89A62]/40 hover:border-[#B89A62]'
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="paymentMethod"
-                  checked={paymentMethod === 'cod'}
-                  onChange={() => handlePaymentMethodChange('cod')}
-                  className="mt-1 accent-[#34291F]"
-                />
-                <div className="flex-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-2 font-semibold text-sm text-[#34291F]">
-                      <Truck className="w-4 h-4 text-[#34291F]" />
-                      <span>Cash on Delivery (COD — ₹100 Advance Online)</span>
-                    </span>
-                    <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#34291F] tabular-nums">
-                      Pay ₹100 Now
-                    </span>
-                  </div>
-                  <p className="text-xs text-[#75685A] mt-1 leading-relaxed">
-                    Pay <strong>₹100 Advance Online</strong> to confirm dispatch. This ₹100 is deducted from your total order value (no extra COD fee). Remaining{' '}
-                    <strong className="text-[#34291F] tabular-nums">
-                      {formatINR(remainingCodBalance)}
-                    </strong>{' '}
-                    is payable at delivery.
-                  </p>
-                </div>
-              </label>
+                <p className="text-xs text-[#4A3326] mt-1.5 leading-relaxed">
+                  All ANJALI JEWELS orders are strictly <strong>PREPAID</strong>.
+                  Includes Product Subtotal and fixed ₹100 insured shipping once
+                  per order.
+                </p>
+              </div>
             </div>
           </section>
         </div>
@@ -681,7 +645,9 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ buyNowItem }) => {
           <div className="space-y-2 text-sm border-y border-[#B89A62]/30 py-4">
             <div className="flex justify-between text-[#34291F]/85">
               <span>Product Subtotal</span>
-              <span className="tabular-nums font-medium">{formatINR(subtotal)}</span>
+              <span className="tabular-nums font-medium">
+                {formatINR(subtotal)}
+              </span>
             </div>
             {discountAmount > 0 && (
               <div className="flex justify-between text-[#2D6A4F]">
@@ -692,49 +658,21 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ buyNowItem }) => {
               </div>
             )}
             <div className="flex justify-between text-[#34291F]/85">
-              <span>Fixed Shipping Charges (Once per order)</span>
+              <span>Shipping Charges (Fixed once per order)</span>
               <span className="font-semibold text-[#34291F] tabular-nums">
                 + {formatINR(shippingCharge)}
               </span>
             </div>
             <div className="flex justify-between text-[#34291F]/85">
-              <span>Selected Payment Method</span>
-              <span className="font-semibold text-[#34291F]">
-                {paymentMethod === 'cod'
-                  ? 'Cash on Delivery (COD)'
-                  : 'Online Payment'}
+              <span>Order Type</span>
+              <span className="font-bold tracking-[0.08em] uppercase text-[#5E1928]">
+                PREPAID
               </span>
             </div>
-            <div className="flex justify-between pt-2.5 border-t border-[#B89A62]/30 text-base font-semibold text-[#34291F]">
-              <span>Total Order Value</span>
+            <div className="flex justify-between pt-2.5 border-t border-[#B89A62]/30 text-base font-bold text-[#1E120B]">
+              <span>Final Order Amount</span>
               <span className="tabular-nums">{formatINR(totalOrderValue)}</span>
             </div>
-
-            {paymentMethod === 'cod' ? (
-              <div className="mt-2.5 p-3 rounded-lg bg-[#F3E9D9] border border-[#B89A62]/50 space-y-1.5 text-xs">
-                <div className="flex justify-between font-semibold text-[#34291F]">
-                  <span>COD Advance Payable Now (Online)</span>
-                  <span className="tabular-nums">{formatINR(codAdvancePaid)}</span>
-                </div>
-                <div className="flex justify-between text-[#34291F]/90">
-                  <span>Remaining COD Balance (Pay at Delivery)</span>
-                  <span className="font-semibold tabular-nums">
-                    {formatINR(remainingCodBalance)}
-                  </span>
-                </div>
-              </div>
-            ) : (
-              <div className="mt-2.5 p-3 rounded-lg bg-[#F3E9D9] border border-[#B89A62]/50 space-y-1 text-xs">
-                <div className="flex justify-between font-semibold text-[#34291F]">
-                  <span>Payable Online Now</span>
-                  <span className="tabular-nums">{formatINR(payableNow)}</span>
-                </div>
-                <div className="flex justify-between text-[#75685A]">
-                  <span>Remaining COD Balance</span>
-                  <span className="tabular-nums">₹0</span>
-                </div>
-              </div>
-            )}
           </div>
 
           {formError && (
@@ -747,172 +685,21 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ buyNowItem }) => {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full py-3.5 px-6 bg-[#34291F] text-[#F8F1E5] hover:bg-[#241C14] disabled:opacity-60 text-xs font-semibold tracking-[0.2em] uppercase rounded-md transition-colors cursor-pointer"
+            className="w-full py-4 px-6 btn-maroon disabled:opacity-60 text-xs font-bold tracking-[0.2em] uppercase rounded-lg cursor-pointer"
           >
             {submitting
-              ? 'Initializing Secure Payment...'
-              : paymentMethod === 'cod'
-                ? `Pay ₹100 COD Advance Online`
-                : `Pay ${formatINR(payableNow)} Online`}
+              ? 'Preparing Prepaid Order...'
+              : `Place Prepaid Order · ${formatINR(totalOrderValue)}`}
           </button>
 
           <p className="text-[11px] text-[#75685A] flex items-center justify-center gap-1.5 text-center">
             <ShieldCheck className="w-3.5 h-3.5 text-[#34291F] shrink-0" />
             <span>
-              Server-verified totals · Order confirms only after payment succeeds
+              Verified catalogue pricing · Fixed ₹100 shipping · Prepaid order confirmation
             </span>
           </p>
         </aside>
       </form>
-
-      {/* Server-Verified Payment Gateway Modal */}
-      {activeSession && (
-        <div
-          className="fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="anjali-payment-modal-title"
-        >
-          <div className="w-full max-w-md bg-[#F8F1E5] border border-[#B89A62]/60 rounded-2xl shadow-2xl overflow-hidden">
-            <div className="bg-[#34291F] text-[#F8F1E5] px-6 py-4 flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <Lock className="w-4 h-4 text-[#D9BC84]" />
-                <div>
-                  <p className="text-[10px] uppercase tracking-[0.22em] text-[#D9BC84]">
-                    ANJALI JEWELS SECURE GATEWAY
-                  </p>
-                  <h3
-                    id="anjali-payment-modal-title"
-                    className="font-serif text-lg font-semibold"
-                  >
-                    {activeSession.paymentMethod === 'cod'
-                      ? 'Pay ₹100 COD Advance Online'
-                      : 'Complete Full Online Payment'}
-                  </h3>
-                </div>
-              </div>
-              <button
-                type="button"
-                disabled={verifyingPayment}
-                onClick={() => setActiveSession(null)}
-                aria-label="Close payment window"
-                className="p-1 text-[#F8F1E5]/75 hover:text-[#F8F1E5] cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="p-6 space-y-5">
-              {/* Server-Verified Breakdown */}
-              <div className="rounded-xl bg-[#F3E9D9] border border-[#B89A62]/45 p-4 space-y-2 text-xs">
-                <div className="flex justify-between text-[#34291F]/80">
-                  <span>Product Subtotal</span>
-                  <span className="tabular-nums font-medium">
-                    {formatINR(activeSession.subtotal)}
-                  </span>
-                </div>
-                {activeSession.discountAmount > 0 && (
-                  <div className="flex justify-between text-[#2D6A4F]">
-                    <span>Discount ({activeSession.discountCode})</span>
-                    <span className="tabular-nums font-medium">
-                      - {formatINR(activeSession.discountAmount)}
-                    </span>
-                  </div>
-                )}
-                <div className="flex justify-between text-[#34291F]/80">
-                  <span>Fixed Shipping Charges</span>
-                  <span className="tabular-nums font-medium">
-                    + {formatINR(activeSession.shippingCharge)}
-                  </span>
-                </div>
-                <div className="flex justify-between font-semibold text-[#34291F] pt-1.5 border-t border-[#B89A62]/30">
-                  <span>Total Order Value</span>
-                  <span className="tabular-nums">
-                    {formatINR(activeSession.totalAmount)}
-                  </span>
-                </div>
-                {activeSession.paymentMethod === 'cod' && (
-                  <div className="flex justify-between text-[#75685A]">
-                    <span>Remaining COD Balance at Delivery</span>
-                    <span className="tabular-nums font-semibold text-[#34291F]">
-                      {formatINR(activeSession.remainingCodAmount)}
-                    </span>
-                  </div>
-                )}
-                <div className="flex justify-between items-center pt-2 border-t border-[#B89A62]/40 text-sm font-bold text-[#34291F]">
-                  <span>
-                    {activeSession.paymentMethod === 'cod'
-                      ? 'Advance Payable Now'
-                      : 'Amount Payable Now'}
-                  </span>
-                  <span className="text-lg tabular-nums">
-                    {formatINR(activeSession.payableNow)}
-                  </span>
-                </div>
-              </div>
-
-              {/* Payment Instrument Selector */}
-              <div className="space-y-2">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#75685A]">
-                  Select Payment Option
-                </p>
-                <div className="grid grid-cols-3 gap-2">
-                  {(['UPI', 'CARD', 'NETBANKING'] as const).map((mode) => (
-                    <button
-                      key={mode}
-                      type="button"
-                      onClick={() => setSelectedInstrument(mode)}
-                      className={`py-2.5 px-2 rounded-md border text-[11px] font-semibold tracking-[0.12em] uppercase cursor-pointer transition-colors ${
-                        selectedInstrument === mode
-                          ? 'bg-[#34291F] text-[#F8F1E5] border-[#34291F]'
-                          : 'bg-[#F3E9D9] text-[#34291F] border-[#B89A62]/45 hover:border-[#34291F]'
-                      }`}
-                    >
-                      {mode === 'NETBANKING' ? 'NetBank' : mode}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {gatewayError && (
-                <div className="p-3 rounded-lg bg-[#8B1E24]/10 border border-[#8B1E24]/35 text-xs text-[#8B1E24] font-medium flex items-start gap-2">
-                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                  <span>{gatewayError}</span>
-                </div>
-              )}
-
-              <div className="space-y-2.5 pt-1">
-                <button
-                  type="button"
-                  disabled={verifyingPayment}
-                  onClick={() => void handleCompleteGatewayVerification('success')}
-                  className="w-full py-3.5 px-5 bg-[#34291F] text-[#F8F1E5] hover:bg-[#241C14] disabled:opacity-60 text-xs font-semibold tracking-[0.18em] uppercase rounded-md inline-flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>
-                    {verifyingPayment
-                      ? 'Verifying with Server...'
-                      : `Authorize & Pay ${formatINR(activeSession.payableNow)}`}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={verifyingPayment}
-                  onClick={() => void handleCompleteGatewayVerification('failed')}
-                  className="w-full py-2.5 px-4 border border-[#8B1E24]/40 text-[#8B1E24] hover:bg-[#8B1E24]/5 text-[11px] font-semibold tracking-[0.14em] uppercase rounded-md cursor-pointer"
-                >
-                  Cancel / Simulate Payment Failure
-                </button>
-              </div>
-
-              <p className="text-[10px] text-[#75685A] text-center">
-                Session {activeSession.sessionId} · Protected against duplicate charges
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

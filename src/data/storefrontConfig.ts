@@ -1,69 +1,132 @@
 import type { StorefrontConfig } from '../types';
 
+export interface ShowcaseVideoAsset {
+  id: string;
+  label: string;
+  streamUrl: string;
+  lowBandwidthUrl: string;
+  sourceUrl: string;
+  posterWebpUrl: string;
+  durationSec: number;
+  aspectRatio: '9:16';
+}
+
+/**
+ * The 4 official supplied ANJALI JEWELS hero showcase videos (all native 9:16).
+ * Serves 720×1280 faststart MP4 on standard networks, 480×854 ultra-light MP4
+ * (~450-814 KB) on 2G/Save-Data connections, and keeps untouched originals as fallback.
+ */
+export const HERO_SHOWCASE_VIDEOS: readonly ShowcaseVideoAsset[] = [
+  {
+    id: 'hero-1',
+    label: 'Pearl & Kundan Bridal Grace',
+    streamUrl: '/uploads/videos/hero/hero-1-stream.mp4?v=2',
+    lowBandwidthUrl: '/uploads/videos/hero/hero-1-2g.mp4?v=2',
+    sourceUrl: '/assets/aistudio/VN20261211_110650_e69331d8.mp4',
+    posterWebpUrl: '/uploads/videos/hero/hero-1-new-poster.webp',
+    durationSec: 6.97,
+    aspectRatio: '9:16',
+  },
+  {
+    id: 'hero-2',
+    label: 'Diamond & Ruby Evening Radiance',
+    streamUrl: '/uploads/videos/hero/hero-2-stream.mp4',
+    lowBandwidthUrl: '/uploads/videos/hero/hero-2-2g.mp4',
+    sourceUrl: '/assets/aistudio/VN20261211_111154_60274b03.mp4',
+    posterWebpUrl: '/uploads/videos/hero/hero-2-new-poster.webp',
+    durationSec: 13.0,
+    aspectRatio: '9:16',
+  },
+  {
+    id: 'hero-3',
+    label: 'Crystal & AD Teardrop Elegance',
+    streamUrl: '/uploads/videos/hero/hero-3-stream.mp4',
+    lowBandwidthUrl: '/uploads/videos/hero/hero-3-2g.mp4',
+    sourceUrl: '/assets/aistudio/VN20261211_111128_62442d34.mp4',
+    posterWebpUrl: '/uploads/videos/hero/hero-3-new-poster.webp',
+    durationSec: 8.75,
+    aspectRatio: '9:16',
+  },
+  {
+    id: 'hero-4',
+    label: 'Lakshmi Mata Antique Temple Couture',
+    streamUrl: '/uploads/videos/hero/hero-4-stream.mp4',
+    lowBandwidthUrl: '/uploads/videos/hero/hero-4-2g.mp4',
+    sourceUrl: '/assets/aistudio/VN20261211_111252_2cc265a1.mp4',
+    posterWebpUrl: '/uploads/videos/hero/hero-4-new-poster.webp',
+    durationSec: 10.0,
+    aspectRatio: '9:16',
+  },
+] as const;
+
 export const DEFAULT_STOREFRONT_CONFIG: StorefrontConfig = {
-  announcementText: 'INSURED PAN-INDIA SHIPPING ₹100 FLAT · ONLINE & COD (₹100 ADVANCE)',
+  announcementText: 'PREPAID ORDERS ONLY · INSURED PAN-INDIA SHIPPING ₹100 FLAT',
   heroSlides: [
     {
       id: 'hero-1',
       mediaType: 'video',
-      videoUrl: '/uploads/videos/hero/hero-1.mp4',
-      videoWebmUrl: '/uploads/videos/hero/hero-1.webm',
-      posterWebpUrl: '/uploads/videos/hero/hero-1-poster.webp',
+      videoUrl: HERO_SHOWCASE_VIDEOS[0].streamUrl,
+      lowBandwidthVideoUrl: HERO_SHOWCASE_VIDEOS[0].lowBandwidthUrl,
+      sourceVideoUrl: HERO_SHOWCASE_VIDEOS[0].sourceUrl,
+      posterWebpUrl: HERO_SHOWCASE_VIDEOS[0].posterWebpUrl,
       imageUrl: '/uploads/images/webp/1796489557631_d0464254.webp',
-      subjectFocusY: 36,
+      subjectFocusY: 50,
       bottomCropPercent: 0,
       eyebrow: 'THE ROYAL SIGNATURE',
       title: 'Pearl & Kundan Bridal Grace',
       subtitle:
-        'Unveil hand-curated pearl Kundan chokers, jhumkas, and ceremonial sets designed to illuminate every festive celebration.',
+        'Hand-curated pearl Kundan chokers and jhumkas for timeless festive elegance.',
       ctaLabel: 'EXPLORE KUNDAN SETS',
       destination: 'category:Royal Kundan Jewellery',
     },
     {
       id: 'hero-2',
       mediaType: 'video',
-      videoUrl: '/uploads/videos/hero/hero-2.mp4',
-      videoWebmUrl: '/uploads/videos/hero/hero-2.webm',
-      posterWebpUrl: '/uploads/videos/hero/hero-2-poster.webp',
+      videoUrl: HERO_SHOWCASE_VIDEOS[1].streamUrl,
+      lowBandwidthVideoUrl: HERO_SHOWCASE_VIDEOS[1].lowBandwidthUrl,
+      sourceVideoUrl: HERO_SHOWCASE_VIDEOS[1].sourceUrl,
+      posterWebpUrl: HERO_SHOWCASE_VIDEOS[1].posterWebpUrl,
       imageUrl: '/uploads/images/webp/1796489557545_f83e337c.webp',
-      subjectFocusY: 40,
+      subjectFocusY: 50,
       bottomCropPercent: 0,
-      eyebrow: 'POLKI-INSPIRED COUTURE',
-      title: 'Emerald & Polki Royal Splendour',
+      eyebrow: 'CRIMSON AFFAIR SIGNATURE',
+      title: 'Diamond & Ruby Evening Radiance',
       subtitle:
-        'Regal uncut-style emerald chokers and chandelier drops crafted for bridal receptions and grand soirées.',
-      ctaLabel: 'EXPLORE POLKI SETS',
-      destination: 'category:Polki-Inspired Jewellery',
+        'Luminous diamond and crimson-stone collars crafted for grand evening soirées.',
+      ctaLabel: 'EXPLORE STATEMENT SETS',
+      destination: 'category:Statement Jewellery',
     },
     {
       id: 'hero-3',
       mediaType: 'video',
-      videoUrl: '/uploads/videos/hero/hero-3.mp4',
-      videoWebmUrl: '/uploads/videos/hero/hero-3.webm',
-      posterWebpUrl: '/uploads/videos/hero/hero-3-poster.webp',
+      videoUrl: HERO_SHOWCASE_VIDEOS[2].streamUrl,
+      lowBandwidthVideoUrl: HERO_SHOWCASE_VIDEOS[2].lowBandwidthUrl,
+      sourceVideoUrl: HERO_SHOWCASE_VIDEOS[2].sourceUrl,
+      posterWebpUrl: HERO_SHOWCASE_VIDEOS[2].posterWebpUrl,
       imageUrl: '/uploads/images/webp/1796489557579_d735b769.webp',
-      subjectFocusY: 42,
+      subjectFocusY: 50,
       bottomCropPercent: 0,
       eyebrow: 'CONTEMPORARY RADIANCE',
       title: 'Crystal & AD Teardrop Elegance',
       subtitle:
-        'Delicate champagne-gold crystal collars and shimmering drops tailored for modern evening ensembles.',
+        'Emerald-accented AD teardrop collars and matching drops for modern evening grace.',
       ctaLabel: 'EXPLORE CHOKER SETS',
       destination: 'category:Choker Sets',
     },
     {
       id: 'hero-4',
       mediaType: 'video',
-      videoUrl: '/uploads/videos/hero/hero-4.mp4',
-      videoWebmUrl: '/uploads/videos/hero/hero-4.webm',
-      posterWebpUrl: '/uploads/videos/hero/hero-4-poster.webp',
+      videoUrl: HERO_SHOWCASE_VIDEOS[3].streamUrl,
+      lowBandwidthVideoUrl: HERO_SHOWCASE_VIDEOS[3].lowBandwidthUrl,
+      sourceVideoUrl: HERO_SHOWCASE_VIDEOS[3].sourceUrl,
+      posterWebpUrl: HERO_SHOWCASE_VIDEOS[3].posterWebpUrl,
       imageUrl: '/uploads/images/webp/1796489557264_c8f89dae.webp',
-      subjectFocusY: 40,
+      subjectFocusY: 50,
       bottomCropPercent: 0,
       eyebrow: 'DIVINE TEMPLE HERITAGE',
       title: 'Lakshmi Mata Antique Temple Couture',
       subtitle:
-        'Sacred antique gold-tone Lakshmi motifs set with ruby and emerald accents for timeless bridal grandeur.',
+        'Sacred antique gold-tone Lakshmi motifs crafted for timeless bridal grandeur.',
       ctaLabel: 'EXPLORE TEMPLE JEWELLERY',
       destination: 'category:Temple Jewellery',
     },
@@ -81,9 +144,9 @@ export const DEFAULT_STOREFRONT_CONFIG: StorefrontConfig = {
     eyebrow: 'BRIDAL TROUSSEAU CONCIERGE',
     headline: 'Personal Styling for Weddings & Celebrations',
     supportingText:
-      'Matching a bridal lehenga or heritage silk saree? Connect directly with our Janakpuri, New Delhi boutique team on WhatsApp for curated recommendations.',
-    ctaLabel: 'WHATSAPP CONCIERGE',
-    destination: 'info:whatsapp-ordering',
+      'Matching a bridal lehenga or heritage silk saree? Connect directly with our Janakpuri, New Delhi boutique team for curated styling recommendations.',
+    ctaLabel: 'BOUTIQUE CONCIERGE',
+    destination: 'info:contact',
   },
   discountCodes: [
     {
@@ -117,4 +180,95 @@ export function buildWhatsAppUrl(phone: string, message: string): string {
   const normalized =
     digits.length === 10 ? `91${digits}` : digits || '919319862576';
   return `https://wa.me/${normalized}?text=${encodeURIComponent(message)}`;
+}
+
+export interface PrepaidOrderMessageInput {
+  orderId: string;
+  customerName: string;
+  mobile: string;
+  houseFlat: string;
+  streetLocality: string;
+  landmark?: string;
+  city: string;
+  state: string;
+  pinCode: string;
+  deliveryInstructions?: string;
+  items: Array<{
+    name: string;
+    quantity: number;
+    sellingPrice: number;
+  }>;
+  subtotal: number;
+  discountCode?: string;
+  discountAmount?: number;
+  shippingCharge: number;
+  totalAmount: number;
+}
+
+export function buildPrepaidWhatsAppOrderMessage(
+  order: PrepaidOrderMessageInput
+): string {
+  const formatAmount = (val: number) =>
+    Math.round(Number.isFinite(val) ? val : 0).toLocaleString('en-IN');
+
+  const addressParts = [
+    order.houseFlat.trim(),
+    order.streetLocality.trim(),
+    order.landmark?.trim(),
+    `${order.city.trim()}, ${order.state.trim()} - ${order.pinCode.trim()}`,
+  ].filter(Boolean);
+
+  const addressBlock = order.deliveryInstructions?.trim()
+    ? `${addressParts.join(', ')}\nNote: ${order.deliveryInstructions.trim()}`
+    : addressParts.join(', ');
+
+  const productBlocks = order.items
+    .map((item, idx) =>
+      [
+        `Product ${idx + 1}: ${item.name}`,
+        `Quantity: ${item.quantity}`,
+        `Price: ₹${formatAmount(item.sellingPrice)}`,
+      ].join('\n')
+    )
+    .join('\n\n');
+
+  const paymentLines = [
+    `Product Subtotal: ₹${formatAmount(order.subtotal)}`,
+  ];
+
+  if (order.discountAmount && order.discountAmount > 0) {
+    paymentLines.push(
+      `Privilege Discount${
+        order.discountCode ? ` (${order.discountCode})` : ''
+      }: -₹${formatAmount(order.discountAmount)}`
+    );
+  }
+
+  paymentLines.push(
+    `Shipping Charges: ₹${formatAmount(order.shippingCharge)}`,
+    `FINAL ORDER AMOUNT: ₹${formatAmount(order.totalAmount)}`,
+    '',
+    'Order Type: PREPAID'
+  );
+
+  return [
+    'NEW PREPAID ORDER',
+    '',
+    `Order Reference: ${order.orderId}`,
+    '',
+    'CUSTOMER DETAILS',
+    `Name: ${order.customerName.trim()}`,
+    `Phone: ${order.mobile.trim()}`,
+    '',
+    'DELIVERY ADDRESS',
+    addressBlock,
+    '',
+    'ORDER DETAILS',
+    productBlocks,
+    '',
+    'PAYMENT SUMMARY',
+    ...paymentLines,
+    '',
+    'Please confirm this order and share the applicable prepaid payment instructions.',
+  ].join('\n');
 }

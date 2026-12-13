@@ -134,7 +134,7 @@ export const AdminDashboard: React.FC = () => {
   const totalRevenue = useMemo(
     () =>
       orders
-        .filter((o) => o.orderStatus !== 'cancelled')
+        .filter((o) => o.orderStatus !== 'cancelled' && o.paymentStatus === 'paid')
         .reduce((sum, o) => sum + o.totalAmount, 0),
     [orders]
   );
@@ -742,9 +742,7 @@ export const AdminDashboard: React.FC = () => {
                       {formatINR(order.totalAmount)}
                     </p>
                     <p className="text-xs text-[#75685A]">
-                      {order.paymentMethod === 'cod'
-                        ? `COD · ₹${order.codAdvancePaid ?? 100} Advance Paid · ₹${order.remainingCodAmount ?? Math.max(0, order.totalAmount - 100)} Due at Delivery`
-                        : 'Full Online Payment'}
+                      Prepaid Online Payment
                       {` · Shipping: ₹${order.shippingCharge ?? 100}`}
                       {order.discountCode ? ` · Code: ${order.discountCode}` : ''}
                     </p>
@@ -782,10 +780,8 @@ export const AdminDashboard: React.FC = () => {
                         aria-label="Payment Status"
                         className="px-3 py-1.5 rounded-md bg-[#F3E9D9] border border-[#B89A62]/45 text-xs font-semibold text-[#34291F]"
                       >
-                        <option value="pending">Payment Pending</option>
-                        <option value="advance_paid">COD ₹100 Advance Paid</option>
-                        <option value="paid">Paid in Full</option>
-                        <option value="cod_due">COD Due</option>
+                        <option value="pending">Awaiting Payment</option>
+                        <option value="paid">Paid (Prepaid Verified)</option>
                         <option value="failed">Payment Failed</option>
                         <option value="refunded">Refunded</option>
                       </select>

@@ -1,64 +1,28 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   ArrowLeft,
   ArrowRight,
+  CreditCard,
   Lock,
-  MessageCircle,
   ShoppingBag,
   Trash2,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { toOptimizedImageUrl } from '../data/catalogue';
-import { buildWhatsAppUrl, formatINR } from '../data/storefrontConfig';
+import { formatINR } from '../data/storefrontConfig';
 
 const FIXED_SHIPPING_CHARGE = 100;
-const COD_ADVANCE_AMOUNT = 100;
 
 export const CartPage: React.FC = () => {
   const {
     cart,
     cartSubtotal,
-    config,
     removeFromCart,
     navigate,
   } = useStore();
 
-  const [paymentPreview, setPaymentPreview] = useState<'online' | 'cod'>('online');
-
   const shippingCharge = cart.length > 0 ? FIXED_SHIPPING_CHARGE : 0;
   const totalOrderValue = cartSubtotal + shippingCharge;
-  const codAdvanceNow =
-    paymentPreview === 'cod' && cart.length > 0
-      ? Math.min(COD_ADVANCE_AMOUNT, totalOrderValue)
-      : 0;
-  const remainingCodBalance =
-    paymentPreview === 'cod' && cart.length > 0
-      ? Math.max(0, totalOrderValue - codAdvanceNow)
-      : 0;
-  const payableNow =
-    paymentPreview === 'cod' ? codAdvanceNow : totalOrderValue;
-
-  const whatsappSummary = cart
-    .map(
-      (item, idx) =>
-        `${idx + 1}. ${item.name} (${item.code}) x 1 — ${formatINR(item.sellingPrice)}`
-    )
-    .join('\n');
-
-  const whatsappBagMessage = [
-    'Hello ANJALI JEWELS, I would like to place an order for my shopping bag:',
-    '',
-    whatsappSummary,
-    '',
-    `Subtotal: ${formatINR(cartSubtotal)}`,
-    `Shipping Charges: ${formatINR(shippingCharge)}`,
-    `Total Order Value: ${formatINR(totalOrderValue)}`,
-    paymentPreview === 'cod'
-      ? `Payment Preference: Cash on Delivery (₹100 Advance Online + ${formatINR(
-          remainingCodBalance
-        )} on Delivery)`
-      : `Payment Preference: Full Online Payment (${formatINR(totalOrderValue)})`,
-  ].join('\n');
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
@@ -193,34 +157,17 @@ export const CartPage: React.FC = () => {
               Order Summary
             </h2>
 
-            {/* Payment Method Preview Toggle */}
-            <div className="space-y-2">
-              <p className="text-[11px] font-semibold tracking-[0.18em] uppercase text-[#75685A]">
-                Payment Method Preview
-              </p>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setPaymentPreview('online')}
-                  className={`px-3 py-2.5 rounded-md border text-xs font-semibold uppercase tracking-[0.12em] cursor-pointer transition-colors ${
-                    paymentPreview === 'online'
-                      ? 'bg-[#34291F] text-[#F8F1E5] border-[#34291F]'
-                      : 'bg-[#F3E9D9] text-[#34291F] border-[#B89A62]/45 hover:border-[#34291F]'
-                  }`}
-                >
-                  Online Payment
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPaymentPreview('cod')}
-                  className={`px-3 py-2.5 rounded-md border text-xs font-semibold uppercase tracking-[0.12em] cursor-pointer transition-colors ${
-                    paymentPreview === 'cod'
-                      ? 'bg-[#34291F] text-[#F8F1E5] border-[#34291F]'
-                      : 'bg-[#F3E9D9] text-[#34291F] border-[#B89A62]/45 hover:border-[#34291F]'
-                  }`}
-                >
-                  COD (₹100 Advance)
-                </button>
+            {/* Prepaid Only Policy Notice */}
+            <div className="p-3.5 rounded-xl bg-[#F3E9D9] border border-[#B89A62]/45 flex items-start gap-2.5 text-xs text-[#34291F]">
+              <CreditCard className="w-4 h-4 text-[#5E1928] shrink-0 mt-0.5" />
+              <div className="space-y-0.5">
+                <p className="font-bold uppercase tracking-[0.14em]">
+                  PREPAID ORDERS ONLY
+                </p>
+                <p className="text-[#4A3326] leading-relaxed">
+                  All ANJALI JEWELS orders are strictly PREPAID with fixed ₹100
+                  insured pan-India shipping applied once per order.
+                </p>
               </div>
             </div>
 
@@ -233,44 +180,15 @@ export const CartPage: React.FC = () => {
                 </span>
               </div>
               <div className="flex items-center justify-between text-[#34291F]/85">
-                <span>Fixed Shipping Charges (Once per order)</span>
+                <span>Shipping Charges (Fixed once per order)</span>
                 <span className="font-semibold text-[#34291F] tabular-nums">
-                  {formatINR(shippingCharge)}
+                  + {formatINR(shippingCharge)}
                 </span>
               </div>
-              <div className="flex items-center justify-between pt-2 border-t border-[#B89A62]/25 text-base font-semibold text-[#34291F]">
-                <span>Total Order Value</span>
+              <div className="flex items-center justify-between pt-2.5 border-t border-[#B89A62]/25 text-base font-bold text-[#1E120B]">
+                <span>Final Order Amount</span>
                 <span className="tabular-nums">{formatINR(totalOrderValue)}</span>
               </div>
-
-              {paymentPreview === 'cod' ? (
-                <div className="mt-2 p-3 rounded-lg bg-[#F3E9D9] border border-[#B89A62]/45 space-y-1.5 text-xs">
-                  <div className="flex items-center justify-between font-semibold text-[#34291F]">
-                    <span>COD Advance Payable Now (Online)</span>
-                    <span className="tabular-nums">{formatINR(codAdvanceNow)}</span>
-                  </div>
-                  <div className="flex items-center justify-between text-[#34291F]/85">
-                    <span>Remaining COD Balance at Delivery</span>
-                    <span className="font-semibold tabular-nums">
-                      {formatINR(remainingCodBalance)}
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-[#75685A] pt-1">
-                    No extra COD fee — ₹100 advance is deducted from your total order value.
-                  </p>
-                </div>
-              ) : (
-                <div className="mt-2 p-3 rounded-lg bg-[#F3E9D9] border border-[#B89A62]/45 space-y-1 text-xs">
-                  <div className="flex items-center justify-between font-semibold text-[#34291F]">
-                    <span>Payable Online Now</span>
-                    <span className="tabular-nums">{formatINR(payableNow)}</span>
-                  </div>
-                  <div className="flex items-center justify-between text-[#75685A]">
-                    <span>Remaining COD Balance</span>
-                    <span className="tabular-nums">₹0</span>
-                  </div>
-                </div>
-              )}
             </div>
 
             <p className="text-xs text-[#75685A] leading-relaxed">
@@ -281,21 +199,11 @@ export const CartPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate({ type: 'checkout' })}
-                className="w-full py-3.5 px-6 bg-[#34291F] text-[#F8F1E5] hover:bg-[#241C14] text-xs font-semibold tracking-[0.2em] uppercase rounded-md inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                className="w-full py-3.5 px-6 btn-maroon text-xs font-bold tracking-[0.2em] uppercase rounded-lg inline-flex items-center justify-center gap-2 cursor-pointer"
               >
-                <span>Proceed to Checkout</span>
+                <span>Proceed to Prepaid Checkout</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
-
-              <a
-                href={buildWhatsAppUrl(config.contact.whatsapp, whatsappBagMessage)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full py-3 px-6 bg-[#F3E9D9] border border-[#B89A62]/60 text-[#34291F] hover:border-[#34291F] text-xs font-semibold tracking-[0.18em] uppercase rounded-md inline-flex items-center justify-center gap-2 transition-colors"
-              >
-                <MessageCircle className="w-4 h-4 text-[#34291F]" />
-                <span>Order Bag on WhatsApp</span>
-              </a>
             </div>
           </aside>
         </div>
