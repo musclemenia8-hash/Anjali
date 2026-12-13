@@ -565,7 +565,7 @@ export const HomePage: React.FC<HomePageProps> = ({ searchInputRef }) => {
               title: 'Bridal Muhurtham & Pheras',
               subtitle: 'Rajwada Pearl Kundan & Temple Haars',
               image: '/uploads/images/webp/1796489557561_e937e6bb.webp',
-              dest: 'category:Bridal Necklaces',
+              dest: 'category:Heavy Temple Jewellery',
             },
             {
               title: 'Sangeet & Cocktail Evenings',

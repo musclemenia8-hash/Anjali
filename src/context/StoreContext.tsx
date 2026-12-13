@@ -161,8 +161,15 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
         const normalizeCategory = (productId: string, rawCategory: string): string => {
           if (productId === 'aj-025-panan-chandrika') return 'Statement Jewellery';
           if (productId === 'aj-023-the-devika-set') return 'Heavy Temple Jewellery';
-          if (rawCategory === 'Heavy Bridal Necklaces') return 'Bridal Necklaces';
-          if (rawCategory === 'Temple Jewellery') return 'Heavy Temple Jewellery';
+          if (productId === 'aj-031-mayura-rani-necklace-set') return 'Heavy Temple Jewellery';
+          if (productId === 'aj-032-neelam-noor-necklace-set') return 'Heavy Temple Jewellery';
+          if (
+            rawCategory === 'Heavy Bridal Necklaces' ||
+            rawCategory === 'Bridal Necklaces' ||
+            rawCategory === 'Temple Jewellery'
+          ) {
+            return 'Heavy Temple Jewellery';
+          }
           return rawCategory;
         };
         // Reconcile verified pricing updates, category corrections, spelling/copy & optimized WebP paths
@@ -174,11 +181,14 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
           const normalizedShort = normalizeCopy(cp.shortDescription) || cp.shortDescription;
           const normalizedFull = normalizeCopy(cp.fullDescription) || cp.fullDescription;
           const normalizedCare = normalizeCopy(cp.careNote) || cp.careNote;
+          const normalizedVideoUrl =
+            cp.id === 'aj-004-chandrakala-jhumkas' ? undefined : cp.videoUrl;
           if (verified && verified.priceApproved && !cp.priceApproved) {
             return {
               ...cp,
               name: normalizedName,
               category: normalizedCategory,
+              videoUrl: normalizedVideoUrl,
               shortDescription: normalizedShort,
               fullDescription: normalizedFull,
               careNote: normalizedCare,
@@ -191,6 +201,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
             ...cp,
             name: normalizedName,
             category: normalizedCategory,
+            videoUrl: normalizedVideoUrl,
             shortDescription: normalizedShort,
             fullDescription: normalizedFull,
             careNote: normalizedCare,
@@ -215,6 +226,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
     const replacedVideoIds = new Set([
       'vid-vn112348-panan-chandrika',
       'vid-wa0183',
+      'vid-wa0181',
+      'vid-slot2-chandrakala',
     ]);
     const localVideoById = new Map(localApproved.map((v) => [v.id, v]));
     try {
@@ -226,7 +239,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
             if (v.id === 'vid-wa0164' && !v.productId) {
               return localVideoById.get('vid-wa0164') || v;
             }
-            if (v.id === 'vid-wa0184' && v.displayOrder !== 1) {
+            if ((v.id === 'vid-wa0184' || v.id === 'vid-wa0182') && v.displayOrder !== 1) {
               return { ...v, displayOrder: 1 };
             }
             return v;
@@ -590,11 +603,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
       if (destination.startsWith('category:')) {
         const rawCategory = destination.replace('category:', '');
         const category =
-          rawCategory === 'Heavy Bridal Necklaces'
-            ? 'Bridal Necklaces'
-            : rawCategory === 'Temple Jewellery'
-              ? 'Heavy Temple Jewellery'
-              : rawCategory;
+          rawCategory === 'Heavy Bridal Necklaces' ||
+          rawCategory === 'Bridal Necklaces' ||
+          rawCategory === 'Temple Jewellery'
+            ? 'Heavy Temple Jewellery'
+            : rawCategory;
         navigate({
           type: 'collection',
           filter: category,

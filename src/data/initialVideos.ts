@@ -9,38 +9,6 @@ import type { ProductVideo } from '../types';
  */
 export const INITIAL_VIDEOS: ProductVideo[] = [
   {
-    id: 'vid-wa0181',
-    originalFilename: 'VID-20261205-WA0181_297aea8e.mp4',
-    videoUrl: '/assets/aistudio/VID-20261205-WA0181_297aea8e.mp4',
-    posterUrl: '/assets/aistudio/1796489557631_d0464254.jpg',
-    fileHash: '297aea8e25e9',
-    format: 'h264',
-    width: 576,
-    height: 1024,
-    aspectRatio: '9:16',
-    duration: 10.0,
-    productId: 'aj-035-emerald-kundan-rani-haar',
-    aiSuggestedProductId: 'aj-035-emerald-kundan-rani-haar',
-    aiConfidence: 0.97,
-    aiDetectedFeatures:
-      'Velvet box reveal of Royal Emerald Kundan bridal rani haar with emerald-green drop fringes, matching earrings, and maang tikka.',
-    aiCandidates: [
-      {
-        productId: 'aj-035-emerald-kundan-rani-haar',
-        confidence: 0.97,
-        reason: 'Matches signature emerald Kundan rani haar, chandelier earrings, and tikka.',
-      },
-    ],
-    approvalStatus: 'approved',
-    bottomCropPercent: 0,
-    subjectFocusY: 46,
-    ownerAuthorizedCrop: false,
-    hasEmbeddedAttribution: false,
-    isHeroSelected: false,
-    heroOrder: 0,
-    displayOrder: 1,
-  },
-  {
     id: 'vid-wa0166',
     originalFilename: 'VID-20261205-WA0166_555349b3.mp4',
     videoUrl: '/assets/aistudio/VID-20261205-WA0166_555349b3.mp4',
@@ -166,7 +134,7 @@ export const INITIAL_VIDEOS: ProductVideo[] = [
     hasEmbeddedAttribution: false,
     isHeroSelected: false,
     heroOrder: 0,
-    displayOrder: 2,
+    displayOrder: 1,
   },
   {
     id: 'vid-wa0167',
@@ -1110,52 +1078,6 @@ export const INITIAL_VIDEOS: ProductVideo[] = [
       'Central rose-pink floral Navratan pendant drop, twin circular side medallions, matching circular earrings, and model face.',
     aiCompositionNotes:
       'Centered portrait framing with 13% bottom trim preserves full necklace silhouette and face cleanly in 4:5 gallery frames.',
-    autoCropFeasible: true,
-    approvalStatus: 'approved',
-    bottomCropPercent: 13,
-    subjectFocusX: 50,
-    subjectFocusY: 46,
-    cropZoom: 1,
-    studioSlot: null,
-    ownerAuthorizedCrop: true,
-    hasEmbeddedAttribution: false,
-    isHeroSelected: false,
-    heroOrder: 0,
-    displayOrder: 1,
-  },
-  {
-    id: 'vid-slot2-chandrakala',
-    originalFilename: 'VID-20261207-WA0037_ec185586.mp4',
-    videoUrl: '/assets/aistudio/VID-20261207-WA0037_ec185586.mp4',
-    croppedVideoUrl: '/uploads/videos/cropped/vid-slot2-chandrakala_smart.mp4',
-    posterUrl: '/uploads/videos/posters/vid-slot2-chandrakala.jpg',
-    fileHash: 'ec185586944a',
-    format: 'h264',
-    width: 720,
-    height: 1112,
-    aspectRatio: '9:16',
-    displayAspectRatio: '4:5',
-    duration: 10.0,
-    productId: 'aj-004-chandrakala-jhumkas',
-    aiSuggestedProductId: 'aj-004-chandrakala-jhumkas',
-    aiConfidence: 0.99,
-    aiDetectedFeatures:
-      'Floral Kundan-inspired maang tikka with pearl drops paired with matching floral-stud bell jhumkas and multi-strand pearl ear chains (saharas).',
-    aiCandidates: [
-      {
-        productId: 'aj-004-chandrakala-jhumkas',
-        confidence: 0.99,
-        reason:
-          'Exact floral Kundan tikka, pearl-clustered bell jhumkas, and three-strand pearl ear saharas match AJ-004 Chandrakala Jhumkas.',
-      },
-    ],
-    aiRecommendedAspectRatio: '4:5',
-    aiMovementSummary:
-      'Opens on maang tikka forehead close-up, glides to side profile showcasing pearl ear chains and jhumka bell movement, finishes in three-quarter portrait.',
-    aiProtectedDetails:
-      'Maang tikka pearl drop, floral jhumka stud & ghungroo cluster, multi-strand pearl ear chains, and model eyes/profile.',
-    aiCompositionNotes:
-      'Upper-center focal positioning (46% Y) with 13% bottom trim preserves both the forehead tikka and trailing pearl saharas without clipping.',
     autoCropFeasible: true,
     approvalStatus: 'approved',
     bottomCropPercent: 13,

@@ -23,7 +23,6 @@ export const CATEGORY_ORDER: string[] = [
   'Royal Kundan Jewellery',
   'Polki-Inspired Jewellery',
   'Heavy Temple Jewellery',
-  'Bridal Necklaces',
   'Choker Sets',
   'Traditional Jewellery Sets',
   'Statement Jewellery',
@@ -36,7 +35,6 @@ export const CATEGORY_COVER_IMAGES: Record<string, string> = {
   'Royal Kundan Jewellery': '/uploads/images/webp/1796489557247_3b04f001.webp',
   'Polki-Inspired Jewellery': '/uploads/images/webp/1796489557194_4b5b9af2.webp',
   'Heavy Temple Jewellery': '/uploads/images/webp/1796489557159_b8fa8724.webp',
-  'Bridal Necklaces': '/uploads/images/webp/1796489557561_e937e6bb.webp',
   'Choker Sets': '/uploads/images/webp/1796489557529_090219a7.webp',
   'Traditional Jewellery Sets': '/uploads/images/webp/1796489557477_b7dc6ef5.webp',
   'Statement Jewellery': '/uploads/images/webp/1796489557176_9f5092d9.webp',
@@ -769,7 +767,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     id: 'aj-031-mayura-rani-necklace-set',
     code: 'AJ-031',
     name: 'Mayura Rani Necklace Set',
-    category: 'Bridal Necklaces',
+    category: 'Heavy Temple Jewellery',
     imageUrl: '/uploads/images/webp/1796489557561_e937e6bb.webp',
     shortDescription:
       'Grand bridal collar necklace adorned with royal peacock motifs, deep jewel-toned accents, and matching jhumkas.',
@@ -793,7 +791,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     id: 'aj-032-neelam-noor-necklace-set',
     code: 'AJ-032',
     name: 'Neelam Noor Necklace Set',
-    category: 'Traditional Jewellery Sets',
+    category: 'Heavy Temple Jewellery',
     imageUrl: '/uploads/images/webp/1796489557579_d735b769.webp',
     shortDescription:
       'Traditional antique-finish necklace highlighted with soft turquoise-blue enamel medallions and pearl-style drops.',

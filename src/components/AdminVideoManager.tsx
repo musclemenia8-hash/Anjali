@@ -83,6 +83,8 @@ export const AdminVideoManager: React.FC<AdminVideoManagerProps> = ({
     const replacedVideoIds = new Set([
       'vid-vn112348-panan-chandrika',
       'vid-wa0183',
+      'vid-wa0181',
+      'vid-slot2-chandrakala',
     ]);
     const localVideoById = new Map(INITIAL_VIDEOS.map((v) => [v.id, v]));
     try {
